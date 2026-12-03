@@ -412,12 +412,25 @@ export class Index<T extends RecordAny = RecordAny> {
   }
 
   /**
-   * Add or replace multiples documents to an index in batches
+   * Add or replace documents in an index in batches.
+   *
+   * @remarks
+   * Pass the returned array to `Promise.all` to wait for all batches to be
+   * enqueued. To wait for processing to finish, call `waitTask()` on each batch
+   * promise.
+   * @example
+   *
+   * ```ts
+   * const batches = index.addDocumentsInBatches(documents, 1000);
+   * const tasks = await Promise.all(
+   *   batches.map((batch) => batch.waitTask()),
+   * );
+   * ```
    *
    * @param documents - Array of Document objects to add/replace
    * @param batchSize - Size of the batch
    * @param options - Options on document addition
-   * @returns Promise containing array of enqueued task objects for each batch
+   * @returns An array with one {@link EnqueuedTaskPromise} per batch
    */
   addDocumentsInBatches(
     documents: T[],
@@ -454,12 +467,16 @@ export class Index<T extends RecordAny = RecordAny> {
   }
 
   /**
-   * Add or update multiples documents to an index in batches
+   * Add or update documents in an index in batches.
    *
+   * @remarks
+   * Pass the returned array to `Promise.all` to wait for all batches to be
+   * enqueued. To wait for processing to finish, call `waitTask()` on each batch
+   * promise.
    * @param documents - Array of Document objects to add/update
    * @param batchSize - Size of the batch
    * @param options - Options on document update
-   * @returns Promise containing array of enqueued task objects for each batch
+   * @returns An array with one {@link EnqueuedTaskPromise} per batch
    */
   updateDocumentsInBatches(
     documents: Partial<T>[],
