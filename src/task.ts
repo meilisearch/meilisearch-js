@@ -12,7 +12,7 @@ import type {
   RecordAny,
 } from "./types/index.js";
 import type { HttpRequests } from "./http-requests.js";
-import { parseTaskDocuments, readStreamAsText } from "./utils.js";
+import { parseTaskDocuments, readStreamAsText, sleep } from "./utils.js";
 
 /**
  * Used to identify whether an error is a timeout error in
@@ -135,7 +135,7 @@ export class TaskClient {
         }
 
         if (interval > 0) {
-          await new Promise((resolve) => setTimeout(resolve, interval));
+          await sleep(interval, ac?.signal);
         }
       }
     } catch (error) {
