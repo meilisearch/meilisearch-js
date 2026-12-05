@@ -1,5 +1,25 @@
+import { getEventListeners } from "node:events";
 import { describe, expect, test } from "vitest";
-import { parseTaskDocuments, readStreamAsText } from "../src/utils.js";
+import { parseTaskDocuments, readStreamAsText, sleep } from "../src/utils.js";
+
+describe("sleep", () => {
+  test("removes an interval's abort listener before the next interval", async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const firstInterval = sleep(1, signal);
+    expect(getEventListeners(signal, "abort")).toHaveLength(1);
+    await firstInterval;
+    expect(getEventListeners(signal, "abort")).toHaveLength(0);
+
+    const nextInterval = sleep(60_000, signal);
+    const reason = new Error("Polling deadline reached");
+
+    controller.abort(reason);
+    await expect(nextInterval).rejects.toHaveProperty("cause", reason);
+    expect(getEventListeners(signal, "abort")).toHaveLength(0);
+  });
+});
 
 function streamFromText(
   text: string,
