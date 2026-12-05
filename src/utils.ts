@@ -1,7 +1,23 @@
 import type { RecordAny } from "./types/index.js";
 
-async function sleep(ms: number): Promise<void> {
-  return await new Promise((resolve) => setTimeout(resolve, ms));
+async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  const abortError = () =>
+    new Error("The operation was aborted.", { cause: signal?.reason });
+  if (signal?.aborted) {
+    throw abortError();
+  }
+
+  return await new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function addProtocolIfNotPresent(host: string): string {

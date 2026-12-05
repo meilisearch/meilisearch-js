@@ -278,6 +278,33 @@ describe("TaskClient", () => {
       });
     });
 
+    test("times out during the interval without polling again", async () => {
+      vi.useFakeTimers();
+      const getTask = vi
+        .spyOn(taskClient, "getTask")
+        .mockResolvedValueOnce(taskWithStatus(1, "enqueued"))
+        .mockResolvedValue(taskWithStatus(1, "succeeded"));
+
+      const onTimeout = vi.fn();
+      const pending = taskClient
+        .waitForTask(1, { timeout: 50, interval: 10_000 })
+        .catch(onTimeout);
+
+      await vi.advanceTimersByTimeAsync(49);
+      expect(onTimeout).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(onTimeout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "MeilisearchTaskTimeOutError",
+          cause: { taskUid: 1, timeout: 50 },
+        }),
+      );
+      expect(getTask).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      await pending;
+    });
+
     test("clears the timeout timer when polling throws", async () => {
       vi.useFakeTimers();
       const error = new Error("request failed");
