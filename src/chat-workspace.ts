@@ -22,7 +22,7 @@ export class ChatWorkspace {
    * Get the settings of a chat workspace.
    *
    * @experimental
-   * @see {@link https://www.meilisearch.com/docs/reference/api/chats#get-chat-workspace-settings}
+   * @see {@link https://www.meilisearch.com/docs/reference/api/chats/get-settings-of-a-chat-workspace}
    */
   async get(): Promise<ChatWorkspaceSettings> {
     return await this.#httpRequest.get({
@@ -34,7 +34,7 @@ export class ChatWorkspace {
    * Update the settings of a chat workspace.
    *
    * @experimental
-   * @see {@link https://www.meilisearch.com/docs/reference/api/chats#update-chat-workspace-settings}
+   * @see {@link https://www.meilisearch.com/docs/reference/api/chats/update-settings-of-a-chat-workspace}
    */
   async update(
     settings: Partial<ChatWorkspaceSettings>,
@@ -49,7 +49,7 @@ export class ChatWorkspace {
    * Reset the settings of a chat workspace.
    *
    * @experimental
-   * @see {@link https://www.meilisearch.com/docs/reference/api/chats#reset-chat-workspace-settings}
+   * @see {@link https://www.meilisearch.com/docs/reference/api/chats/reset-the-settings-of-a-chat-workspace}
    */
   async reset(): Promise<void> {
     await this.#httpRequest.delete({
@@ -60,8 +60,15 @@ export class ChatWorkspace {
   /**
    * Create a chat completion using an OpenAI-compatible interface.
    *
+   * Enable the `chatCompletions` experimental feature on the server and
+   * configure the workspace's model provider before calling this method. Pass
+   * the provider's model ID and set `stream: true`.
+   *
+   * The returned byte stream contains server-sent events (SSE). Decode it
+   * incrementally and use an SSE parser if you need individual events.
+   *
    * @experimental
-   * @see {@link https://www.meilisearch.com/docs/reference/api/chats#chat-completions}
+   * @see {@link https://www.meilisearch.com/docs/reference/api/chats/request-a-chat-completion}
    */
   async streamCompletion(
     completion: ChatCompletionRequest,

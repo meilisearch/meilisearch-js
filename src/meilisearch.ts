@@ -304,10 +304,34 @@ export class Meilisearch {
   ///
 
   /**
-   * Get a chat workspace instance
+   * Get a chat workspace instance.
+   *
+   * To stream a chat completion, enable the `chatCompletions` experimental
+   * feature and configure the workspace with a model provider. The stream
+   * contains raw server-sent events (SSE). Use an SSE parser to handle
+   * individual events.
+   *
+   * @example
+   *
+   * ```ts
+   * const stream = await client.chat("help").streamCompletion({
+   *   model: "your-provider-model-id",
+   *   messages: [{ role: "user", content: "How do I reset my password?" }],
+   *   stream: true,
+   * });
+   *
+   * await stream.pipeThrough(new TextDecoderStream()).pipeTo(
+   *   new WritableStream({
+   *     write(chunk) {
+   *       console.log(chunk);
+   *     },
+   *   }),
+   * );
+   * ```
    *
    * @param workspace - The chat workspace UID
    * @returns Instance of ChatWorkspace
+   * @see {@link https://www.meilisearch.com/docs/reference/api/chats/request-a-chat-completion}
    */
   chat(workspace: string): ChatWorkspace {
     return new ChatWorkspace(this.httpRequest, workspace);
