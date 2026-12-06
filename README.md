@@ -6,12 +6,12 @@
 
 <h4 align="center">
   <a href="https://github.com/meilisearch/meilisearch">Meilisearch</a> |
-  <a href="https://www.meilisearch.com/cloud?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">Meilisearch Cloud</a> |
-  <a href="https://www.meilisearch.com/docs?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">Documentation</a> |
+  <a href="https://www.meilisearch.com/cloud?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=nav">Meilisearch Cloud</a> |
+  <a href="https://www.meilisearch.com/docs?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=nav">Documentation</a> |
   <a href="https://dub.sh/meili-discord?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">Discord</a> |
-  <a href="https://roadmap.meilisearch.com/tabs/1-under-consideration?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">Roadmap</a> |
-  <a href="https://www.meilisearch.com?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">Website</a> |
-  <a href="https://www.meilisearch.com/docs/faq?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js">FAQ</a>
+  <a href="https://www.meilisearch.com/roadmap">Roadmap</a> |
+  <a href="https://www.meilisearch.com/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=nav">Website</a> |
+  <a href="https://www.meilisearch.com/docs/faq?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=nav">FAQ</a>
 </h4>
 
 <p align="center">
@@ -27,11 +27,12 @@
 
 **Meilisearch JavaScript** is the Meilisearch API client for JavaScript developers.
 
-**Meilisearch** is an open-source search engine. [Learn more about Meilisearch.](https://github.com/meilisearch/meilisearch)
+[Meilisearch](https://www.meilisearch.com?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=intro) is a search engine for fast, relevant full-text, semantic, and hybrid search. The easiest way to get started and run it in production is [Meilisearch Cloud](https://cloud.meilisearch.com/register?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=intro): create a project and get your API credentials in minutes, with no servers to deploy, upgrade, or maintain. The engine is open source under the MIT license, so you can also self-host it.
 
 ## Table of Contents <!-- omit in TOC -->
 
 - [📖 Documentation](#-documentation)
+- [☁️ Get a Meilisearch instance](#️-get-a-meilisearch-instance)
 - [🔧 Installation](#-installation)
 - [🚀 Getting started](#-getting-started)
 - [🤖 Compatibility with Meilisearch](#-compatibility-with-meilisearch)
@@ -40,9 +41,18 @@
 
 ## 📖 Documentation
 
-Consult the [Meilisearch Documentation](https://www.meilisearch.com/docs/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) for guides, tutorials, and API reference materials on using Meilisearch.
+- [Meilisearch documentation](https://www.meilisearch.com/docs/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs) — API reference, guides, [Cloud quick start](https://www.meilisearch.com/docs/getting_started/first_project?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs), and [JavaScript SDK quick start](https://www.meilisearch.com/docs/getting_started/sdks/javascript?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs).
+- [Client library API reference](https://meilisearch.github.io/meilisearch-js/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs) — TypeDoc reference for the `meilisearch` package.
+- [llms.txt](https://www.meilisearch.com/docs/llms.txt) — machine-readable docs index for LLMs and coding agents.
 
-For detailed information about the `meilisearch` package, visit the [client library documentation](https://meilisearch.github.io/meilisearch-js/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js).
+## ☁️ Get a Meilisearch instance
+
+Before configuring the `meilisearch` client, you need a Meilisearch host URL and an API key:
+
+- **Meilisearch Cloud (recommended):** Managed Meilisearch with no servers to deploy, upgrade, or maintain, plus monitoring, search analytics, and team management. [Start a 14-day trial](https://cloud.meilisearch.com/register?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=get-started), create a project, and copy your project URL and API key from project settings.
+- **Self-hosted (MIT / Enterprise):** Run the open-source engine on your own infrastructure, or scale with Enterprise Edition. See the [local installation guide](https://www.meilisearch.com/docs/resources/self_hosting/getting_started/install_locally?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=get-started).
+
+Both options run the same engine and expose the same API, so this SDK works identically with either. You can also [migrate a self-hosted instance to Meilisearch Cloud](https://www.meilisearch.com/docs/resources/migration/migrating_cloud?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=get-started) later.
 
 ## 🔧 Installation
 
@@ -62,12 +72,6 @@ npm i meilisearch
 
 Other runtimes, like Deno and Bun, aren't tested, but if they do not work with
 this package, please open an issue.
-
-### Run Meilisearch <!-- omit in toc -->
-
-⚡️ **Launch, scale, and streamline in minutes with Meilisearch Cloud**—no maintenance, no commitment, cancel anytime. [Try it free now](https://cloud.meilisearch.com/login?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js).
-
-🪨 Prefer to self-host? [Download and deploy](https://www.meilisearch.com/docs/learn/self_hosted/getting_started_with_self_hosted_meilisearch?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) our fast, open-source search engine on your own infrastructure.
 
 ### Import <!-- omit in toc -->
 
@@ -92,8 +96,8 @@ Usage in an ES module environment:
 import { Meilisearch } from "meilisearch";
 
 const client = new Meilisearch({
-  host: "http://127.0.0.1:7700",
-  apiKey: "masterKey",
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
 });
 ```
 
@@ -119,8 +123,8 @@ Usage in a back-end node.js or another environment supporting CommonJS modules:
 const { Meilisearch } = require("meilisearch");
 
 const client = new Meilisearch({
-  host: "http://127.0.0.1:7700",
-  apiKey: "masterKey",
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
 });
 ```
 
@@ -136,8 +140,8 @@ Usage in a Deno environment:
 import { Meilisearch } from "npm:meilisearch";
 
 const client = new Meilisearch({
-  host: "http://127.0.0.1:7700",
-  apiKey: "masterKey",
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
 });
 ```
 
@@ -153,8 +157,8 @@ const { Meilisearch } = require("meilisearch");
 import { Meilisearch } from "meilisearch";
 (async () => {
   const client = new Meilisearch({
-    host: "http://127.0.0.1:7700",
-    apiKey: "masterKey",
+    host: "https://ms-url-example.meilisearch.io",
+    apiKey: "YOUR_API_KEY",
   });
 
   // An index is where the documents are stored.
