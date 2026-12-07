@@ -320,10 +320,15 @@ export class Meilisearch {
    *   stream: true,
    * });
    *
-   * await stream.pipeThrough(new TextDecoderStream()).pipeTo(
-   *   new WritableStream({
+   * const decoder = new TextDecoder();
+   * await stream.pipeTo(
+   *   new WritableStream<Uint8Array>({
    *     write(chunk) {
-   *       console.log(chunk);
+   *       console.log(decoder.decode(chunk, { stream: true }));
+   *     },
+   *     close() {
+   *       const tail = decoder.decode();
+   *       if (tail) console.log(tail);
    *     },
    *   }),
    * );
