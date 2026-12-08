@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test, describe } from "vitest";
+import { expect, test, describe } from "vitest";
 import {
   ErrorStatusCode,
   type RenderTemplateParams,
@@ -15,16 +15,6 @@ const renderTemplateParams = {
     inline: { id: "this document" },
   },
 } satisfies RenderTemplateParams;
-
-beforeAll(async () => {
-  const client = await getClient("Master");
-  await client.updateExperimentalFeatures({ renderRoute: true });
-});
-
-afterAll(async () => {
-  const client = await getClient("Master");
-  await client.updateExperimentalFeatures({ renderRoute: false });
-});
 
 describe.each([{ permission: "Master" }, { permission: "Admin" }])(
   "Test on render template",
