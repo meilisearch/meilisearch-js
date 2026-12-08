@@ -7,7 +7,7 @@ import type {
 /**
  * Class for handling chat workspaces.
  *
- * @see {@link https://www.meilisearch.com/docs/reference/api/chats}
+ * @see {@link https://www.meilisearch.com/docs/reference/api/chats/list-chat-workspaces}
  */
 export class ChatWorkspace {
   readonly #httpRequest: HttpRequests;
@@ -66,6 +66,29 @@ export class ChatWorkspace {
    *
    * The returned byte stream contains server-sent events (SSE). Decode it
    * incrementally and use an SSE parser if you need individual events.
+   *
+   * @example
+   *
+   * ```ts
+   * const stream = await client.chat("help").streamCompletion({
+   *   model: "your-provider-model-id",
+   *   messages: [{ role: "user", content: "How do I reset my password?" }],
+   *   stream: true,
+   * });
+   *
+   * const decoder = new TextDecoder();
+   * await stream.pipeTo(
+   *   new WritableStream<Uint8Array>({
+   *     write(chunk) {
+   *       console.log(decoder.decode(chunk, { stream: true }));
+   *     },
+   *     close() {
+   *       const tail = decoder.decode();
+   *       if (tail) console.log(tail);
+   *     },
+   *   }),
+   * );
+   * ```
    *
    * @experimental
    * @see {@link https://www.meilisearch.com/docs/reference/api/chats/request-a-chat-completion}

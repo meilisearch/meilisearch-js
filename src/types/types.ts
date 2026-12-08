@@ -889,7 +889,7 @@ export type ChatWorkspacesQuery = ResourceQuery & {};
 /** Paginated list of chat workspaces. */
 export type ChatWorkspacesResults = ResourceResults<ChatWorkspaceObject[]> & {};
 
-/** @see https://www.meilisearch.com/docs/reference/api/chats#settings-parameters */
+/** @see {@link https://www.meilisearch.com/docs/reference/api/chats/get-settings-of-a-chat-workspace} */
 export type ChatWorkspaceSettings = {
   source: "openAi" | "azureOpenAi" | "mistral" | "gemini" | "vLlm";
   orgId?: string;
