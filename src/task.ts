@@ -39,10 +39,10 @@ const POLL_RETRY_DELAY = 100;
  * Resolves after `delay` milliseconds, or rejects as soon as `signal` aborts.
  *
  * @remarks
- * The rejection carries the signal's reason as its `cause`, so a timeout that
- * expires while waiting between retries reaches the caller of
- * {@link TaskClient.waitForTask} exactly like one that expires during a request,
- * and is translated the same way.
+ *   The rejection carries the signal's reason as its `cause`, so a timeout that
+ *   expires while waiting between retries reaches the caller of
+ *   {@link TaskClient.waitForTask} exactly like one that expires during a
+ *   request, and is translated the same way.
  */
 function sleepUntilAborted(delay: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -70,8 +70,8 @@ function sleepUntilAborted(delay: number, signal?: AbortSignal): Promise<void> {
 
 /**
  * @returns A function which defines an extra function property on a
- *   {@link Promise}, which resolves to {@link EnqueuedTask}, which awaits it and
- *   resolves to a {@link Task}.
+ *   {@link Promise}, which resolves to {@link EnqueuedTask}, which awaits it
+ *   and resolves to a {@link Task}.
  */
 function getWaitTaskApplier(
   taskClient: TaskClient,
@@ -153,14 +153,13 @@ export class TaskClient {
    * with {@link TaskClient.getTask}.
    *
    * @remarks
-   * A failed polling request does not end the wait: it is retried a bounded
-   * number of times, since the task itself is unaffected and its answer is
-   * usually available on the next poll. The wait still never exceeds
-   * {@link WaitOptions.timeout}.
-   *
-   * If an {@link EnqueuedTask} needs to be awaited instantly, it is recommended
-   * to instead use {@link EnqueuedTaskPromise.waitTask}, which is available on
-   * any method that returns an {@link EnqueuedTaskPromise}.
+   *   A failed polling request does not end the wait: it is retried a bounded
+   *   number of times, since the task itself is unaffected and its answer is
+   *   usually available on the next poll. The wait still never exceeds
+   *   {@link WaitOptions.timeout}. If an {@link EnqueuedTask} needs to be awaited
+   *   instantly, it is recommended to instead use
+   *   {@link EnqueuedTaskPromise.waitTask}, which is available on any method
+   *   that returns an {@link EnqueuedTaskPromise}.
    */
   async waitForTask(
     taskUidOrEnqueuedTask: TaskUidOrEnqueuedTask,
@@ -205,12 +204,12 @@ export class TaskClient {
    * Polls a task once, retrying transport failures.
    *
    * @remarks
-   * Only {@link MeilisearchRequestError}s are retried, and never the abort
-   * raised by {@link TaskClient.waitForTask} when its timeout expires: that one
-   * has to reach the caller so it can be translated. Errors answered by the
-   * server are definitive and are rethrown immediately. The delay between
-   * attempts is abortable, so a timeout that expires while waiting for it ends
-   * the wait instead of waiting the delay out.
+   *   Only {@link MeilisearchRequestError}s are retried, and never the abort
+   *   raised by {@link TaskClient.waitForTask} when its timeout expires: that
+   *   one has to reach the caller so it can be translated. Errors answered by
+   *   the server are definitive and are rethrown immediately. The delay between
+   *   attempts is abortable, so a timeout that expires while waiting for it
+   *   ends the wait instead of waiting the delay out.
    */
   async #getTaskOrRetry(uid: number, signal?: AbortSignal): Promise<Task> {
     for (let attempt = 1; ; attempt++) {
@@ -234,12 +233,13 @@ export class TaskClient {
    * Lazily wait for multiple enqueued tasks to be processed.
    *
    * @remarks
-   * In this case {@link WaitOptions.timeout} is the maximum time to wait for any
-   * one task, not for all of the tasks to complete.
+   *   In this case {@link WaitOptions.timeout} is the maximum time to wait for
+   *   any one task, not for all of the tasks to complete.
    */
   async *waitForTasksIter(
     taskUidsOrEnqueuedTasks:
-      Iterable<TaskUidOrEnqueuedTask> | AsyncIterable<TaskUidOrEnqueuedTask>,
+      | Iterable<TaskUidOrEnqueuedTask>
+      | AsyncIterable<TaskUidOrEnqueuedTask>,
     options?: WaitOptions,
   ): AsyncGenerator<Task, void, undefined> {
     for await (const taskUidOrEnqueuedTask of taskUidsOrEnqueuedTasks) {

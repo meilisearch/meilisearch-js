@@ -86,9 +86,9 @@ function parseResponseBody<T>(responseBody: string): T | undefined {
  * signal functionality, if there is one.
  *
  * @remarks
- * This could be a short few straight forward lines using {@link AbortSignal.any}
- * and {@link AbortSignal.timeout}, but these aren't yet widely supported enough,
- * nor polyfill -able, at the time of writing.
+ *   This could be a short few straight forward lines using
+ *   {@link AbortSignal.any} and {@link AbortSignal.timeout}, but these aren't yet
+ *   widely supported enough, nor polyfill -able, at the time of writing.
  * @returns A new function which starts the timeout, which then returns another
  *   function that clears the timeout
  */

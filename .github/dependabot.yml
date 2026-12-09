@@ -15,15 +15,12 @@ updates:
       - dependencies
     versioning-strategy: increase
     groups:
-      eslint:
+      oxc:
         patterns:
-          - "*eslint*"
-          - "globals"
+          - "oxlint"
+          - "oxlint-tsgolint"
+          - "oxfmt"
       vitest:
         patterns:
           - "vitest"
           - "@vitest/coverage-v8"
-      prettier:
-        patterns:
-          - "prettier"
-          - "prettier-plugin-jsdoc"

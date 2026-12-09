@@ -50,7 +50,7 @@ export type Config = {
    * The base URL for reaching a meilisearch instance.
    *
    * @remarks
-   * Protocol and trailing slash can be omitted.
+   *   Protocol and trailing slash can be omitted.
    */
   host: string;
   /**
@@ -70,7 +70,7 @@ export type Config = {
    * Custom function that can be provided in place of {@link fetch}.
    *
    * @remarks
-   * API response errors will have to be handled manually with this as well.
+   *   API response errors will have to be handled manually with this as well.
    * @deprecated This will be removed in a future version. See
    *   {@link https://github.com/meilisearch/meilisearch-js/issues/1824 | issue}.
    */
@@ -98,9 +98,9 @@ export type MainRequestOptions = {
    * The body of the request.
    *
    * @remarks
-   * This only really supports string for now (any other type gets stringified)
-   * but it could support more in the future.
-   * {@link https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#body}
+   *   This only really supports string for now (any other type gets
+   *   stringified) but it could support more in the future.
+   *   {@link https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#body}
    */
   body?: string | boolean | number | object | null;
   /**
@@ -221,13 +221,10 @@ export type Personalize = {
  * Search request media binary data with explicit MIME
  *
  * @example
- *
- * ```typescript
- * const media: MediaBinary = {
- *   mime: "image/jpeg",
- *   data: "base64-encoded-data",
- * };
- * ```
+ *   const media: MediaBinary = {
+ *     mime: "image/jpeg",
+ *     data: "base64-encoded-data",
+ *   };
  */
 export type MediaBinary = {
   /** MIME type of the file */
@@ -495,7 +492,8 @@ export type SearchSimilarDocumentsParams = {
  */
 
 type Fields<T = RecordAny> =
-  Extract<keyof T, string>[] | Extract<keyof T, string>;
+  | Extract<keyof T, string>[]
+  | Extract<keyof T, string>;
 
 /** Options for task enqueue that apply to all document write operations. */
 export type TaskEnqueueOptions = {
@@ -525,7 +523,9 @@ export const ContentTypeEnum: Readonly<Record<string, ContentType>> = {
 };
 
 export type ContentType =
-  "text/csv" | "application/x-ndjson" | "application/json";
+  | "text/csv"
+  | "application/x-ndjson"
+  | "application/json";
 
 export type RawDocumentAdditionOptions = DocumentOptions & {
   csvDelimiter?: string;
@@ -575,7 +575,8 @@ export type GranularFilterableAttribute = {
 };
 
 export type FilterableAttributes =
-  (string | GranularFilterableAttribute)[] | null;
+  | (string | GranularFilterableAttribute)[]
+  | null;
 export type DistinctAttribute = string | null;
 export type SearchableAttributes = string[] | null;
 export type SortableAttributes = string[] | null;
@@ -637,25 +638,22 @@ export type UserProvidedEmbedder = {
  * Indexing or search fragments
  *
  * @example
- *
- * ```typescript
- * const fragments: EmbedderFragments = {
- *   textAndPoster: {
- *     value: {
- *       content: [
- *         {
- *           type: "text",
- *           text: "A movie titled {{doc.title}} whose description starts with {{doc.overview|truncatewords:20}}.",
- *         },
- *         {
- *           type: "image_url",
- *           image_url: "{{doc.poster}}",
- *         },
- *       ],
+ *   const fragments: EmbedderFragments = {
+ *     textAndPoster: {
+ *       value: {
+ *         content: [
+ *           {
+ *             type: "text",
+ *             text: "A movie titled {{doc.title}} whose description starts with {{doc.overview|truncatewords:20}}.",
+ *           },
+ *           {
+ *             type: "image_url",
+ *             image_url: "{{doc.poster}}",
+ *           },
+ *         ],
+ *       },
  *     },
- *   },
- * };
- * ```
+ *   };
  */
 export type EmbedderFragments = Record<string, { value: RecordAny }>;
 

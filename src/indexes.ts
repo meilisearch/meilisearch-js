@@ -553,7 +553,7 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param params - Params value can be:
    *
    *   - DocumentsDeletionQuery: An object containing the parameters to customize
-   *       your document deletion. Only available in Meilisearch v1.2 and newer
+   *     your document deletion. Only available in Meilisearch v1.2 and newer
    *   - DocumentsIds: An array of document ids to delete
    *
    * @returns Promise containing an EnqueuedTask

@@ -68,27 +68,24 @@ export class ChatWorkspace {
    * incrementally and use an SSE parser if you need individual events.
    *
    * @example
+   *   const stream = await client.chat("help").streamCompletion({
+   *     model: "your-provider-model-id",
+   *     messages: [{ role: "user", content: "How do I reset my password?" }],
+   *     stream: true,
+   *   });
    *
-   * ```ts
-   * const stream = await client.chat("help").streamCompletion({
-   *   model: "your-provider-model-id",
-   *   messages: [{ role: "user", content: "How do I reset my password?" }],
-   *   stream: true,
-   * });
-   *
-   * const decoder = new TextDecoder();
-   * await stream.pipeTo(
-   *   new WritableStream<Uint8Array>({
-   *     write(chunk) {
-   *       console.log(decoder.decode(chunk, { stream: true }));
-   *     },
-   *     close() {
-   *       const tail = decoder.decode();
-   *       if (tail) console.log(tail);
-   *     },
-   *   }),
-   * );
-   * ```
+   *   const decoder = new TextDecoder();
+   *   await stream.pipeTo(
+   *     new WritableStream<Uint8Array>({
+   *       write(chunk) {
+   *         console.log(decoder.decode(chunk, { stream: true }));
+   *       },
+   *       close() {
+   *         const tail = decoder.decode();
+   *         if (tail) console.log(tail);
+   *       },
+   *     }),
+   *   );
    *
    * @experimental
    * @see {@link https://www.meilisearch.com/docs/reference/api/chats/request-a-chat-completion}
