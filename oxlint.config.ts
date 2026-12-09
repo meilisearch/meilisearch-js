@@ -74,7 +74,7 @@ export default defineConfig({
   },
 
   overrides: [
-    // JSDoc / TSDoc tag names. Oxlint has no TSDoc parser.
+    // JSDoc
     {
       files: ["src/**/*.ts"],
       plugins: ["jsdoc"],
@@ -90,8 +90,6 @@ export default defineConfig({
             ],
           },
         ],
-        // Enabling the jsdoc plugin turns this correctness rule on. It is not
-        // part of the previous TSDoc check.
         "jsdoc/require-yields": "off",
       },
     },
