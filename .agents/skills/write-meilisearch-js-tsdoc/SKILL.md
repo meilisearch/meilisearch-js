@@ -33,4 +33,4 @@ Stable methods: omit `@experimental`. Keep `@param` / `@returns` as needed.
 
 ## Check
 
-- `pnpm style:fix` (TSDoc lint runs via oxlint)
+- `pnpm style:fix` (comment tags are checked by `jsdoc/check-tag-names`)

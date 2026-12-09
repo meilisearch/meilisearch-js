@@ -53,7 +53,12 @@ export type SearchRuleTimeCondition = {
  * objects.
  */
 export type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
 /** Filter condition for a dynamic search rule */
 export type SearchRuleFilterCondition = {
@@ -132,7 +137,9 @@ export type TimeConditionOutcome = "satisfied" | "tooEarly" | "tooLate";
  * @experimental
  */
 export type QueryEmptyConditionOutcome =
-  "satisfied" | "queryNotEmpty" | "queryEmpty";
+  | "satisfied"
+  | "queryNotEmpty"
+  | "queryEmpty";
 
 /**
  * Query-words outcome for an inline rule
@@ -142,7 +149,8 @@ export type QueryEmptyConditionOutcome =
  * @experimental
  */
 export type QueryWordsConditionOutcome =
-  "satisfied" | { missingWord: { word: string } };
+  | "satisfied"
+  | { missingWord: { word: string } };
 
 /**
  * Filter-condition outcome for an inline rule

@@ -61,9 +61,9 @@ async function readStreamAsText(
  * Parses task document payloads returned by `tasks/{uid}/documents`.
  *
  * @remarks
- * The endpoint may return either valid JSON (single object or array), NDJSON,
- * or concatenated JSON objects without separators. This parser normalizes all
- * of these formats into a regular document array.
+ *   The endpoint may return either valid JSON (single object or array), NDJSON,
+ *   or concatenated JSON objects without separators. This parser normalizes all
+ *   of these formats into a regular document array.
  */
 function parseTaskDocuments<D extends RecordAny = RecordAny>(
   rawDocuments: string,

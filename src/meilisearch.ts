@@ -247,36 +247,33 @@ export class Meilisearch {
    * remote instances.
    *
    * @example
+   *   client.multiSearch({
+   *     queries: [
+   *       { indexUid: "movies", q: "wonder" },
+   *       { indexUid: "books", q: "flower" },
+   *     ],
+   *   });
    *
-   * ```ts
-   * client.multiSearch({
-   *   queries: [
-   *     { indexUid: "movies", q: "wonder" },
-   *     { indexUid: "books", q: "flower" },
-   *   ],
-   * });
-   *
-   * // Federated search with remote instance (requires network feature enabled)
-   * client.multiSearch({
-   *   federation: {},
-   *   queries: [
-   *     {
-   *       indexUid: "movies",
-   *       q: "wonder",
-   *       federationOptions: {
-   *         remote: "meilisearch instance name",
+   *   // Federated search with remote instance (requires network feature enabled)
+   *   client.multiSearch({
+   *     federation: {},
+   *     queries: [
+   *       {
+   *         indexUid: "movies",
+   *         q: "wonder",
+   *         federationOptions: {
+   *           remote: "meilisearch instance name",
+   *         },
    *       },
-   *     },
-   *     {
-   *       indexUid: "movies",
-   *       q: "wonder",
-   *       federationOptions: {
-   *         remote: "meilisearch instance name",
+   *       {
+   *         indexUid: "movies",
+   *         q: "wonder",
+   *         federationOptions: {
+   *           remote: "meilisearch instance name",
+   *         },
    *       },
-   *     },
-   *   ],
-   * });
-   * ```
+   *     ],
+   *   });
    *
    * @param queries - Search queries
    * @param extraRequestInit - Additional request configuration options

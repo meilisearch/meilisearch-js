@@ -74,12 +74,25 @@ export default defineConfig({
   },
 
   overrides: [
-    // TSDoc
+    // JSDoc / TSDoc tag names. Oxlint has no TSDoc parser.
     {
       files: ["src/**/*.ts"],
-      jsPlugins: ["eslint-plugin-tsdoc"],
+      plugins: ["jsdoc"],
       rules: {
-        "tsdoc/syntax": "error",
+        "jsdoc/check-tag-names": [
+          "error",
+          {
+            definedTags: [
+              "defaultValue",
+              "experimental",
+              "remarks",
+              "typeParam",
+            ],
+          },
+        ],
+        // Enabling the jsdoc plugin turns this correctness rule on. It is not
+        // part of the previous TSDoc check.
+        "jsdoc/require-yields": "off",
       },
     },
 

@@ -108,12 +108,12 @@ function getPayload({
  * Try to detect if the script is running in a server-side runtime.
  *
  * @remarks
- * There is no silver bullet way for determining the environment. Even so, this
- * is the recommended way according to
- * {@link https://min-common-api.proposal.wintercg.org/#navigator-useragent-requirements | WinterCG specs}.
- * {@link https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgent | User agent }
- * can be spoofed, `process` can be patched. Even so it should prevent misuse
- * for the overwhelming majority of cases.
+ *   There is no silver bullet way for determining the environment. Even so,
+ *   this is the recommended way according to
+ *   {@link https://min-common-api.proposal.wintercg.org/#navigator-useragent-requirements | WinterCG specs}.
+ *   {@link https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgent | User agent }
+ *   can be spoofed, `process` can be patched. Even so it should prevent misuse
+ *   for the overwhelming majority of cases.
  */
 function tryDetectEnvironment(): void {
   if (typeof navigator !== "undefined" && "userAgent" in navigator) {
@@ -146,10 +146,10 @@ function tryDetectEnvironment(): void {
  * Generate a tenant token.
  *
  * @remarks
- * Warning: while this can be used in browsers with
- * {@link TenantTokenGeneratorOptions.force}, it is only intended for server
- * side. Don't use this in production on the frontend, unless you really know
- * what you're doing!
+ *   Warning: while this can be used in browsers with
+ *   {@link TenantTokenGeneratorOptions.force}, it is only intended for server
+ *   side. Don't use this in production on the frontend, unless you really know
+ *   what you're doing!
  * @param options - Options object for tenant token generation
  * @returns The token in JWT (JSON Web Token) format
  * @see {@link https://www.meilisearch.com/docs/learn/security/basic_security | Securing your project}
