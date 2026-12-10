@@ -65,8 +65,6 @@ this package, please open an issue.
 
 ## 🚀 Example
 
-Same flow as the [JavaScript SDK quick start](https://www.meilisearch.com/docs/getting_started/sdks/javascript?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs).
-
 ```js
 import { Meilisearch } from "meilisearch";
 
