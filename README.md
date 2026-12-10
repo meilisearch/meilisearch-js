@@ -29,16 +29,6 @@
 
 [Meilisearch](https://www.meilisearch.com?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=intro) is a search engine for fast, relevant full-text, semantic, and hybrid search. The easiest way to get started and run it in production is [Meilisearch Cloud](https://cloud.meilisearch.com/register?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=intro): create a project and get your API credentials in minutes, with no servers to deploy, upgrade, or maintain. The engine is open source under the MIT license, so you can also self-host it.
 
-## Table of Contents <!-- omit in TOC -->
-
-- [📖 Documentation](#-documentation)
-- [☁️ Get a Meilisearch instance](#️-get-a-meilisearch-instance)
-- [🔧 Installation](#-installation)
-- [🚀 Getting started](#-getting-started)
-- [🤖 Compatibility with Meilisearch](#-compatibility-with-meilisearch)
-- [💡 Learn more](#-learn-more)
-- [⚙️ Contributing](#️-contributing)
-
 ## 📖 Documentation
 
 - [Meilisearch documentation](https://www.meilisearch.com/docs/?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs) — API reference, guides, [Cloud quick start](https://www.meilisearch.com/docs/getting_started/first_project?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs), and [JavaScript SDK quick start](https://www.meilisearch.com/docs/getting_started/sdks/javascript?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs).
@@ -73,10 +63,6 @@ npm i meilisearch
 Other runtimes, like Deno and Bun, aren't tested, but if they do not work with
 this package, please open an issue.
 
-### Import <!-- omit in toc -->
-
-After installing `meilisearch-js`, you must import it into your application. There are many ways of doing that depending on your development environment.
-
 <details>
 <summary><h4>⚠️ If any issues arise importing <code>meilisearch/token</code></h4></summary>
 
@@ -88,9 +74,9 @@ After installing `meilisearch-js`, you must import it into your application. The
 
 </details>
 
-#### `import` syntax <!-- omit in toc -->
+## 🚀 Example
 
-Usage in an ES module environment:
+Same flow as the [JavaScript SDK quick start](https://www.meilisearch.com/docs/getting_started/sdks/javascript?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs).
 
 ```js
 import { Meilisearch } from "meilisearch";
@@ -99,309 +85,29 @@ const client = new Meilisearch({
   host: "https://ms-url-example.meilisearch.io",
   apiKey: "YOUR_API_KEY",
 });
-```
 
-#### `<script>` tag <!-- omit in toc -->
-
-```html
-<script type="module">
-  import { Meilisearch } from "https://www.unpkg.com/meilisearch";
-  const client = new Meilisearch(/* ... */);
-  // ...
-</script>
-```
-
-Keep in mind that each CDN ([JSDELIVR](https://www.jsdelivr.com),
-[ESM.SH](https://esm.sh/), etc.) provide more ways to import packages, make sure
-to read their documentation.
-
-#### `require` syntax <!-- omit in toc -->
-
-Usage in a back-end node.js or another environment supporting CommonJS modules:
-
-```js
-const { Meilisearch } = require("meilisearch");
-
-const client = new Meilisearch({
-  host: "https://ms-url-example.meilisearch.io",
-  apiKey: "YOUR_API_KEY",
-});
-```
-
-#### React Native <!-- omit in toc -->
-
-To use `meilisearch-js` with React Native, you must also install [react-native-url-polyfill](https://www.npmjs.com/package/react-native-url-polyfill).
-
-#### Deno<!-- omit in toc -->
-
-Usage in a Deno environment:
-
-```js
-import { Meilisearch } from "npm:meilisearch";
-
-const client = new Meilisearch({
-  host: "https://ms-url-example.meilisearch.io",
-  apiKey: "YOUR_API_KEY",
-});
-```
-
-## 🚀 Getting started
-
-Take a look at the [playground](./playgrounds/javascript/src/meilisearch.ts) for a concrete example.
-
-### Add documents <!-- omit in toc -->
-
-```js
-const { Meilisearch } = require("meilisearch");
-// Or if you are in a ES environment
-import { Meilisearch } from "meilisearch";
-(async () => {
-  const client = new Meilisearch({
-    host: "https://ms-url-example.meilisearch.io",
-    apiKey: "YOUR_API_KEY",
-  });
-
-  // An index is where the documents are stored.
-  const index = client.index("movies");
-
-  const documents = [
-    { id: 1, title: "Carol", genres: ["Romance", "Drama"] },
-    { id: 2, title: "Wonder Woman", genres: ["Action", "Adventure"] },
-    { id: 3, title: "Life of Pi", genres: ["Adventure", "Drama"] },
-    {
-      id: 4,
-      title: "Mad Max: Fury Road",
-      genres: ["Adventure", "Science Fiction"],
-    },
-    { id: 5, title: "Moana", genres: ["Fantasy", "Action"] },
-    { id: 6, title: "Philadelphia", genres: ["Drama"] },
+async function main() {
+  // Add documents
+  const movies = [
+    { id: 1, title: "The Matrix", genres: ["Action", "Sci-Fi"], year: 1999 },
+    { id: 2, title: "Inception", genres: ["Action", "Thriller"], year: 2010 },
+    { id: 3, title: "Interstellar", genres: ["Drama", "Sci-Fi"], year: 2014 },
   ];
 
-  // If the index 'movies' does not exist, Meilisearch creates it when you first add the documents.
-  let response = await index.addDocuments(documents);
+  const task = await client.index("movies").addDocuments(movies);
+  await client.tasks.waitForTask(task.taskUid);
 
-  console.log(response); // => { "uid": 0 }
-})();
-```
-
-Tasks such as document addition always return a unique identifier. You can use this identifier `taskUid` to check the status (`enqueued`, `canceled`, `processing`, `succeeded` or `failed`) of a [task](https://www.meilisearch.com/docs/reference/api/tasks).
-
-### Basic search <!-- omit in toc -->
-
-```javascript
-// Meilisearch is typo-tolerant:
-const search = await index.search("philoudelphia");
-console.log(search);
-```
-
-Output:
-
-```json
-{
-  "hits": [
-    {
-      "id": "6",
-      "title": "Philadelphia",
-      "genres": ["Drama"]
-    }
-  ],
-  "offset": 0,
-  "limit": 20,
-  "estimatedTotalHits": 1,
-  "processingTimeMs": 1,
-  "query": "philoudelphia"
+  // Search
+  const results = await client.index("movies").search("inter");
+  console.log(results.hits);
 }
-```
 
-### Using search parameters <!-- omit in toc -->
-
-`meilisearch-js` supports all [search parameters](https://www.meilisearch.com/docs/reference/api/search#search-parameters) described in our main documentation website.
-
-```javascript
-await index.search("wonder", {
-  attributesToHighlight: ["*"],
-});
-```
-
-```json
-{
-  "hits": [
-    {
-      "id": 2,
-      "title": "Wonder Woman",
-      "genres": ["Action", "Adventure"],
-      "_formatted": {
-        "id": "2",
-        "title": "<em>Wonder</em> Woman",
-        "genres": ["Action", "Adventure"]
-      }
-    }
-  ],
-  "offset": 0,
-  "limit": 20,
-  "estimatedTotalHits": 1,
-  "processingTimeMs": 0,
-  "query": "wonder"
-}
-```
-
-### Custom search with filters <!-- omit in toc -->
-
-To enable filtering, you must first add your attributes to the [`filterableAttributes` index setting](https://www.meilisearch.com/docs/reference/api/settings#filterable-attributes).
-
-```js
-await index.updateFilterableAttributes(["id", "genres"]);
-```
-
-You only need to perform this operation once per index.
-
-Note that Meilisearch rebuilds your index whenever you update `filterableAttributes`. Depending on the size of your dataset, this might take considerable time. You can track the process using the [tasks API](https://www.meilisearch.com/docs/reference/api/tasks)).
-
-After you configured `filterableAttributes`, you can use the [`filter` search parameter](https://www.meilisearch.com/docs/reference/api/search#filter) to refine your search:
-
-```js
-await index.search("wonder", {
-  filter: ["id > 1 AND genres = Action"],
-});
-```
-
-```json
-{
-  "hits": [
-    {
-      "id": 2,
-      "title": "Wonder Woman",
-      "genres": ["Action", "Adventure"]
-    }
-  ],
-  "offset": 0,
-  "limit": 20,
-  "estimatedTotalHits": 1,
-  "processingTimeMs": 0,
-  "query": "wonder"
-}
-```
-
-### Placeholder search <!-- omit in toc -->
-
-Placeholder search makes it possible to receive hits based on your parameters without having any query (`q`). For example, in a movies database you can run an empty query to receive all results filtered by `genre`.
-
-```javascript
-await index.search("", {
-  filter: ["genres = fantasy"],
-  facets: ["genres"],
-});
-```
-
-```json
-{
-  "hits": [
-    {
-      "id": 2,
-      "title": "Wonder Woman",
-      "genres": ["Action", "Adventure"]
-    },
-    {
-      "id": 5,
-      "title": "Moana",
-      "genres": ["Fantasy", "Action"]
-    }
-  ],
-  "offset": 0,
-  "limit": 20,
-  "estimatedTotalHits": 2,
-  "processingTimeMs": 0,
-  "query": "",
-  "facetDistribution": {
-    "genres": {
-      "Action": 2,
-      "Fantasy": 1,
-      "Adventure": 1
-    }
-  }
-}
-```
-
-Note that to enable faceted search on your dataset you need to add `genres` to the `filterableAttributes` index setting. For more information on filtering and faceting, [consult our documentation settings](https://www.meilisearch.com/docs/learn/fine_tuning_results/faceted_search).
-
-#### Abortable search <!-- omit in toc -->
-
-You can abort a pending search request by providing an [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to the request.
-
-```js
-const controller = new AbortController();
-
-index
-  .search(
-    "wonder",
-    {},
-    {
-      signal: controller.signal,
-    },
-  )
-  .then((response) => {
-    /** ... */
-  })
-  .catch((e) => {
-    /** Catch AbortError here. */
-  });
-
-controller.abort();
-```
-
-### Using Meilisearch behind a proxy <!-- omit in toc -->
-
-#### Custom request config <!-- omit in toc -->
-
-You can provide a custom request configuration. for example, with custom headers.
-
-```ts
-const client: Meilisearch = new Meilisearch({
-  host: "http://localhost:3000/api/meilisearch/proxy",
-  requestConfig: {
-    headers: {
-      Authorization: AUTH_TOKEN,
-    },
-    // OR
-    credentials: "include",
-  },
-});
-```
-
-#### Custom http client <!-- omit in toc -->
-
-You can use your own HTTP client, for example, with [`axios`](https://github.com/axios/axios).
-
-```ts
-const client: Meilisearch = new Meilisearch({
-  host: "http://localhost:3000/api/meilisearch/proxy",
-  httpClient: async (url, opts) => {
-    const response = await $axios.request({
-      url,
-      data: opts?.body,
-      headers: opts?.headers,
-      method: (opts?.method?.toLocaleUpperCase() as Method) ?? "GET",
-    });
-
-    return response.data;
-  },
-});
+main();
 ```
 
 ## 🤖 Compatibility with Meilisearch
 
 This package guarantees compatibility with [version v1.x of Meilisearch](https://github.com/meilisearch/meilisearch/releases/latest), but some features may not be present. Please check the [issues](https://github.com/meilisearch/meilisearch-js/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+label%3Aenhancement) for more info.
-
-## 💡 Learn more
-
-The following sections in our main documentation website may interest you:
-
-- **Managing documents**: see the [API reference](https://www.meilisearch.com/docs/reference/api/documents?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) or read more about [documents](https://www.meilisearch.com/docs/learn/core_concepts/documents).
-- **Searching**: see the [API reference](https://www.meilisearch.com/docs/reference/api/search?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) or follow our guide on [search parameters](https://www.meilisearch.com/docs/reference/api/search?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js#search-parameters).
-- **Managing indexes**: see the [API reference](https://www.meilisearch.com/docs/reference/api/indexes?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) or read more about [indexes](https://www.meilisearch.com/docs/learn/core_concepts/indexes?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js).
-- **Configuring indexes**: see the [API reference](https://www.meilisearch.com/docs/reference/api/settings?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js) or follow our guide on [settings parameters](https://www.meilisearch.com/docs/reference/api/settings?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js#settings_parameters).
-
-Check out the [playgrounds](./playgrounds/) for examples of implementation.
 
 ## ⚙️ Contributing
 
