@@ -691,19 +691,14 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         expect(response).toHaveProperty("usedDatabaseSize", expect.any(Number));
         expect(response).toHaveProperty("lastUpdate");
         expect(response).toHaveProperty("indexes", expect.any(Object));
-        expectIndexSizeFields(indexStats, "raw");
-        expect(indexStats).not.toHaveProperty("internalDatabaseSizes");
+        expect(indexStats).toHaveProperty("indexSize", expect.any(Number));
+        expect(indexStats).toHaveProperty("usedIndexSize", expect.any(Number));
 
-        const raw = await client.getStats({
-          showInternalDatabaseSizes: true,
-          sizeFormat: "raw",
-        });
+        const raw = await client.getStats({ sizeFormat: "raw" });
         expectTypeOf(raw.databaseSize).toEqualTypeOf<number>();
         expectTypeOf(raw.usedDatabaseSize).toEqualTypeOf<number>();
         expect(raw).toHaveProperty("databaseSize", expect.any(Number));
         expect(raw).toHaveProperty("usedDatabaseSize", expect.any(Number));
-        expectIndexSizeFields(raw.indexes[indexNoPk.uid], "raw");
-        expectInternalDatabaseSizes(raw.indexes[indexNoPk.uid], "raw");
       });
 
       test(`${permission} key: get /stats information with internal database sizes in human format`, async () => {

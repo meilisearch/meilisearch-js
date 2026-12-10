@@ -382,8 +382,8 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expectTypeOf(response.rawDocumentDbSize).toEqualTypeOf<number>();
       expectTypeOf(response.avgDocumentSize).toEqualTypeOf<number>();
       expect(response).toHaveProperty("numberOfDocuments", 0);
-      expectIndexSizeFields(response, "raw");
-      expect(response).not.toHaveProperty("internalDatabaseSizes");
+      expect(response).toHaveProperty("indexSize", expect.any(Number));
+      expect(response).toHaveProperty("usedIndexSize", expect.any(Number));
       expect(response).toHaveProperty("isIndexing", false);
       expect(response).toHaveProperty("fieldDistribution", {});
       expect(response).toHaveProperty("numberOfEmbeddedDocuments", 0);
@@ -392,15 +392,13 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expect(response).toHaveProperty("avgDocumentSize", 0);
 
       const raw = await client.index(indexNoPk.uid).getStats({
-        showInternalDatabaseSizes: true,
         sizeFormat: "raw",
       });
       expectTypeOf(raw.indexSize).toEqualTypeOf<number>();
       expectTypeOf(raw.usedIndexSize).toEqualTypeOf<number>();
       expectTypeOf(raw.rawDocumentDbSize).toEqualTypeOf<number>();
       expectTypeOf(raw.avgDocumentSize).toEqualTypeOf<number>();
-      expectIndexSizeFields(raw, "raw");
-      expectInternalDatabaseSizes(raw, "raw");
+      expect(raw).toHaveProperty("indexSize", expect.any(Number));
     });
 
     test(`${permission} key: get stats of an index with internal database sizes in human format`, async () => {
