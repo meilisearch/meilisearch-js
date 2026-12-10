@@ -183,19 +183,21 @@ describe("Meilisearch", () => {
     },
   );
 
-  describe.each([
-    { host: BAD_HOST, trailing: false },
-    { host: `${BAD_HOST}/api`, trailing: false },
-    { host: `${BAD_HOST}/trailing/`, trailing: true },
-  ])("Tests on url construction", ({ host, trailing }) => {
-    test(`stats route`, async () => {
-      const route = `stats`;
-      const client = new Meilisearch({ host });
-      const strippedHost = trailing ? host.slice(0, -1) : host;
-      await expect(client.getStats()).rejects.toHaveProperty(
-        "message",
-        `Request to ${strippedHost}/${route} has failed`,
-      );
+  describe("getStats", () => {
+    describe.each([
+      { host: BAD_HOST, trailing: false },
+      { host: `${BAD_HOST}/api`, trailing: false },
+      { host: `${BAD_HOST}/trailing/`, trailing: true },
+    ])("Tests on url construction", ({ host, trailing }) => {
+      test(`stats route`, async () => {
+        const route = `stats`;
+        const client = new Meilisearch({ host });
+        const strippedHost = trailing ? host.slice(0, -1) : host;
+        await expect(client.getStats()).rejects.toHaveProperty(
+          "message",
+          `Request to ${strippedHost}/${route} has failed`,
+        );
+      });
     });
   });
 });
@@ -312,19 +314,23 @@ describe("Index", () => {
     },
   );
 
-  describe.each([
-    { host: BAD_HOST, trailing: false },
-    { host: `${BAD_HOST}/api`, trailing: false },
-    { host: `${BAD_HOST}/trailing/`, trailing: true },
-  ])("Tests on url construction", ({ host, trailing }) => {
-    test(`getStats route`, async () => {
-      const route = `indexes/${indexPk.uid}/stats`;
-      const client = new Meilisearch({ host });
-      const strippedHost = trailing ? host.slice(0, -1) : host;
-      await expect(client.index(indexPk.uid).getStats()).rejects.toHaveProperty(
-        "message",
-        `Request to ${strippedHost}/${route} has failed`,
-      );
+  describe("getStats", () => {
+    describe.each([
+      { host: BAD_HOST, trailing: false },
+      { host: `${BAD_HOST}/api`, trailing: false },
+      { host: `${BAD_HOST}/trailing/`, trailing: true },
+    ])("Tests on url construction", ({ host, trailing }) => {
+      test(`getStats route`, async () => {
+        const route = `indexes/${indexPk.uid}/stats`;
+        const client = new Meilisearch({ host });
+        const strippedHost = trailing ? host.slice(0, -1) : host;
+        await expect(
+          client.index(indexPk.uid).getStats(),
+        ).rejects.toHaveProperty(
+          "message",
+          `Request to ${strippedHost}/${route} has failed`,
+        );
+      });
     });
   });
 });
