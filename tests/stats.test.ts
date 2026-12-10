@@ -35,7 +35,8 @@ const indexPk = {
 const permissions = [{ permission: "Master" }, { permission: "Admin" }];
 
 type UnionStatsQuery =
-  { sizeFormat: "human" } | { showInternalDatabaseSizes: true };
+  | { sizeFormat: "human" }
+  | { showInternalDatabaseSizes: true };
 
 afterAll(() => clearAllIndexes(config));
 
