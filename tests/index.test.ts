@@ -15,6 +15,10 @@ import {
   Meilisearch,
   getClient,
 } from "./utils/meilisearch-test-utils.js";
+import {
+  expectIndexSizeFields,
+  expectInternalDatabaseSizes,
+} from "./utils/assertions/index-stats.js";
 
 const indexNoPk = {
   uid: "movies_test",
@@ -378,8 +382,8 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expectTypeOf(response.rawDocumentDbSize).toEqualTypeOf<number>();
       expectTypeOf(response.avgDocumentSize).toEqualTypeOf<number>();
       expect(response).toHaveProperty("numberOfDocuments", 0);
-      expect(response).toHaveProperty("indexSize", expect.any(Number));
-      expect(response).toHaveProperty("usedIndexSize", expect.any(Number));
+      expectIndexSizeFields(response, "raw");
+      expect(response).not.toHaveProperty("internalDatabaseSizes");
       expect(response).toHaveProperty("isIndexing", false);
       expect(response).toHaveProperty("fieldDistribution", {});
       expect(response).toHaveProperty("numberOfEmbeddedDocuments", 0);
@@ -388,13 +392,15 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expect(response).toHaveProperty("avgDocumentSize", 0);
 
       const raw = await client.index(indexNoPk.uid).getStats({
+        showInternalDatabaseSizes: true,
         sizeFormat: "raw",
       });
       expectTypeOf(raw.indexSize).toEqualTypeOf<number>();
       expectTypeOf(raw.usedIndexSize).toEqualTypeOf<number>();
       expectTypeOf(raw.rawDocumentDbSize).toEqualTypeOf<number>();
       expectTypeOf(raw.avgDocumentSize).toEqualTypeOf<number>();
-      expect(raw).toHaveProperty("indexSize", expect.any(Number));
+      expectIndexSizeFields(raw, "raw");
+      expectInternalDatabaseSizes(raw, "raw");
     });
 
     test(`${permission} key: get stats of an index with internal database sizes in human format`, async () => {
@@ -418,16 +424,9 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         Record<string, string> | undefined
       >();
       expect(response).toHaveProperty("numberOfDocuments", 0);
-      expect(response).toHaveProperty("indexSize", expect.any(String));
-      expect(response).toHaveProperty("usedIndexSize", expect.any(String));
-      expect(response).toHaveProperty("rawDocumentDbSize", expect.any(String));
-      expect(response).toHaveProperty("avgDocumentSize", expect.any(String));
+      expectIndexSizeFields(response, "human");
       expect(response).toHaveProperty("isIndexing", false);
-      const internalDatabaseSizes = response.internalDatabaseSizes ?? {};
-      expect(Object.keys(internalDatabaseSizes).length).toBeGreaterThan(0);
-      for (const size of Object.values(internalDatabaseSizes)) {
-        expect(size).toEqual(expect.any(String));
-      }
+      expectInternalDatabaseSizes(response, "human");
 
       const query: StatsQuery = {
         showInternalDatabaseSizes: true,
