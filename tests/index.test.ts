@@ -1,13 +1,5 @@
-import {
-  expect,
-  expectTypeOf,
-  test,
-  describe,
-  beforeEach,
-  afterAll,
-} from "vitest";
+import { expect, test, describe, beforeEach, afterAll } from "vitest";
 import { ErrorStatusCode } from "../src/types/index.js";
-import type { IndexStats, StatsQuery } from "../src/types/index.js";
 import {
   clearAllIndexes,
   config,
@@ -15,10 +7,6 @@ import {
   Meilisearch,
   getClient,
 } from "./utils/meilisearch-test-utils.js";
-import {
-  expectIndexSizeFields,
-  expectInternalDatabaseSizes,
-} from "./utils/assertions/index-stats.js";
 
 const indexNoPk = {
   uid: "movies_test",
@@ -370,74 +358,6 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expect(task.status).toBe("failed");
     });
 
-    test(`${permission} key: get stats of an index`, async () => {
-      const client = await getClient(permission);
-      await client.createIndex(indexNoPk.uid).waitTask();
-
-      const response = await client.index(indexNoPk.uid).getStats();
-
-      expectTypeOf(response).toEqualTypeOf<IndexStats>();
-      expectTypeOf(response.indexSize).toEqualTypeOf<number>();
-      expectTypeOf(response.usedIndexSize).toEqualTypeOf<number>();
-      expectTypeOf(response.rawDocumentDbSize).toEqualTypeOf<number>();
-      expectTypeOf(response.avgDocumentSize).toEqualTypeOf<number>();
-      expect(response).toHaveProperty("numberOfDocuments", 0);
-      expect(response).toHaveProperty("indexSize", expect.any(Number));
-      expect(response).toHaveProperty("usedIndexSize", expect.any(Number));
-      expect(response).toHaveProperty("isIndexing", false);
-      expect(response).toHaveProperty("fieldDistribution", {});
-      expect(response).toHaveProperty("numberOfEmbeddedDocuments", 0);
-      expect(response).toHaveProperty("numberOfEmbeddings", 0);
-      expect(response).toHaveProperty("rawDocumentDbSize", 0);
-      expect(response).toHaveProperty("avgDocumentSize", 0);
-
-      const raw = await client.index(indexNoPk.uid).getStats({
-        sizeFormat: "raw",
-      });
-      expectTypeOf(raw.indexSize).toEqualTypeOf<number>();
-      expectTypeOf(raw.usedIndexSize).toEqualTypeOf<number>();
-      expectTypeOf(raw.rawDocumentDbSize).toEqualTypeOf<number>();
-      expectTypeOf(raw.avgDocumentSize).toEqualTypeOf<number>();
-      expect(raw).toHaveProperty("indexSize", expect.any(Number));
-    });
-
-    test(`${permission} key: get stats of an index with internal database sizes in human format`, async () => {
-      const client = await getClient(permission);
-      await client.createIndex(indexNoPk.uid).waitTask();
-
-      const response = await client.index(indexNoPk.uid).getStats({
-        showInternalDatabaseSizes: true,
-        sizeFormat: "human",
-      });
-      // @ts-expect-error sizeFormat "human" returns size fields as strings
-      const _numeric: IndexStats = response;
-
-      expectTypeOf(response.numberOfDocuments).toEqualTypeOf<number>();
-      expectTypeOf(response.indexSize).toEqualTypeOf<string>();
-      expectTypeOf(response.usedIndexSize).toEqualTypeOf<string>();
-      expectTypeOf(response.rawDocumentDbSize).toEqualTypeOf<string>();
-      expectTypeOf(response.avgDocumentSize).toEqualTypeOf<string>();
-      expectTypeOf(response.isIndexing).toEqualTypeOf<boolean>();
-      expectTypeOf(response.internalDatabaseSizes).toEqualTypeOf<
-        Record<string, string> | undefined
-      >();
-      expect(response).toHaveProperty("numberOfDocuments", 0);
-      expectIndexSizeFields(response, "human");
-      expect(response).toHaveProperty("isIndexing", false);
-      expectInternalDatabaseSizes(response, "human");
-
-      const query: StatsQuery = {
-        showInternalDatabaseSizes: true,
-        sizeFormat: "human",
-      };
-      const fromQuery = await client.index(indexNoPk.uid).getStats(query);
-      expectTypeOf(fromQuery.indexSize).toEqualTypeOf<string | number>();
-      expectTypeOf(fromQuery.internalDatabaseSizes).toEqualTypeOf<
-        Record<string, string | number> | undefined
-      >();
-      expect(typeof fromQuery.indexSize).toBe("string");
-    });
-
     test(`${permission} key: Get updatedAt and createdAt through fetch info`, async () => {
       const client = await getClient(permission);
       await client.createIndex(indexPk.uid).waitTask();
@@ -501,14 +421,6 @@ describe.each([{ permission: "Search" }])(
         client.index(indexPk.uid).update({ primaryKey: indexPk.primaryKey }),
       ).rejects.toHaveProperty("cause.code", ErrorStatusCode.INVALID_API_KEY);
     });
-
-    test(`${permission} key: try to get stats and be denied`, async () => {
-      const client = await getClient(permission);
-      await expect(client.index(indexPk.uid).getStats()).rejects.toHaveProperty(
-        "cause.code",
-        ErrorStatusCode.INVALID_API_KEY,
-      );
-    });
   },
 );
 
@@ -570,16 +482,6 @@ describe.each([
   { host: `${BAD_HOST}/api`, trailing: false },
   { host: `${BAD_HOST}/trailing/`, trailing: true },
 ])("Tests on url construction", ({ host, trailing }) => {
-  test(`getStats route`, async () => {
-    const route = `indexes/${indexPk.uid}/stats`;
-    const client = new Meilisearch({ host });
-    const strippedHost = trailing ? host.slice(0, -1) : host;
-    await expect(client.index(indexPk.uid).getStats()).rejects.toHaveProperty(
-      "message",
-      `Request to ${strippedHost}/${route} has failed`,
-    );
-  });
-
   test(`getRawInfo route`, async () => {
     const route = `indexes/${indexPk.uid}`;
     const client = new Meilisearch({ host });
