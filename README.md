@@ -63,17 +63,6 @@ npm i meilisearch
 Other runtimes, like Deno and Bun, aren't tested, but if they do not work with
 this package, please open an issue.
 
-<details>
-<summary><h4>⚠️ If any issues arise importing <code>meilisearch/token</code></h4></summary>
-
-- [TypeScript >= 4.7](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html)
-  is required
-- [`tsconfig.json` has to be set up correctly](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports)
-  - take a look at
-    [Centralized Recommendations for TSConfig bases](https://github.com/tsconfig/bases?tab=readme-ov-file)
-
-</details>
-
 ## 🚀 Example
 
 Same flow as the [JavaScript SDK quick start](https://www.meilisearch.com/docs/getting_started/sdks/javascript?utm_campaign=oss&utm_source=github&utm_medium=meilisearch-js&utm_content=docs).
@@ -103,6 +92,76 @@ async function main() {
 }
 
 main();
+```
+
+## Import
+
+<details>
+<summary><h4>⚠️ If any issues arise importing <code>meilisearch/token</code></h4></summary>
+
+- [TypeScript >= 4.7](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html)
+  is required
+- [`tsconfig.json` has to be set up correctly](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports)
+  - take a look at
+    [Centralized Recommendations for TSConfig bases](https://github.com/tsconfig/bases?tab=readme-ov-file)
+
+</details>
+
+### `import` syntax
+
+Usage in an ES module environment:
+
+```js
+import { Meilisearch } from "meilisearch";
+
+const client = new Meilisearch({
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
+});
+```
+
+### `<script>` tag
+
+```html
+<script type="module">
+  import { Meilisearch } from "https://www.unpkg.com/meilisearch";
+  const client = new Meilisearch(/* ... */);
+  // ...
+</script>
+```
+
+Keep in mind that each CDN ([JSDELIVR](https://www.jsdelivr.com),
+[ESM.SH](https://esm.sh/), etc.) provide more ways to import packages, make sure
+to read their documentation.
+
+### `require` syntax
+
+Usage in a back-end node.js or another environment supporting CommonJS modules:
+
+```js
+const { Meilisearch } = require("meilisearch");
+
+const client = new Meilisearch({
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
+});
+```
+
+### React Native
+
+To use `meilisearch-js` with React Native, you must also install [react-native-url-polyfill](https://www.npmjs.com/package/react-native-url-polyfill).
+
+### Deno
+
+Usage in a Deno environment:
+
+```js
+import { Meilisearch } from "npm:meilisearch";
+
+const client = new Meilisearch({
+  host: "https://ms-url-example.meilisearch.io",
+  apiKey: "YOUR_API_KEY",
+});
 ```
 
 ## 🤖 Compatibility with Meilisearch
