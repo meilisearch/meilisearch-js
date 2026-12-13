@@ -89,12 +89,15 @@ function parseResponseBody<T>(responseBody: string): T | undefined {
  *   This could be a short few straight forward lines using
  *   {@link AbortSignal.any} and {@link AbortSignal.timeout}, but these aren't yet
  *   widely supported enough, nor polyfill -able, at the time of writing.
+ * @param detachCallerOnCompletion - Remove caller abort forwarding once the
+ *   request has fully settled. Returned streaming bodies can still be active.
  * @returns A new function which starts the timeout, which then returns another
  *   function that clears the timeout
  */
 function getTimeoutFn(
   requestInit: RequestInit,
   ms: number,
+  detachCallerOnCompletion = false,
 ): () => (() => void) | void {
   const { signal } = requestInit;
   const ac = new AbortController();
@@ -124,6 +127,9 @@ function getTimeoutFn(
         clearTimeout(to);
 
         if (acSignalFn !== null) {
+          if (detachCallerOnCompletion) {
+            acSignalFn();
+          }
           ac.signal.removeEventListener("abort", acSignalFn);
         }
       };
@@ -253,7 +259,7 @@ export class HttpRequests {
 
     const startTimeout =
       this.#requestTimeout !== undefined
-        ? getTimeoutFn(init, this.#requestTimeout)
+        ? getTimeoutFn(init, this.#requestTimeout, true)
         : null;
 
     const stopTimeout = startTimeout?.();
