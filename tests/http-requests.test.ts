@@ -307,7 +307,7 @@ describe("HttpRequests", () => {
     expect(userListener).toHaveBeenCalledOnce();
   });
 
-  describe("getTimeoutFn", () => {
+  describe("post", () => {
     test.each(["fetch", "custom HTTP client"])(
       "removes only its listeners after a successful request with %s",
       async (transport) => {
@@ -394,6 +394,98 @@ describe("HttpRequests", () => {
       expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
     });
 
+    test("preserves the caller signal when no timeout is configured", async () => {
+      const controller = new AbortController();
+      const userListener = vi.fn();
+      controller.signal.addEventListener("abort", userListener);
+      const client = new Meilisearch({
+        host: "http://localhost:7700",
+        httpClient: vi.fn().mockResolvedValue({ hits: [] }),
+      });
+
+      await expect(
+        client.index("movies").search("prince", undefined, {
+          signal: controller.signal,
+        }),
+      ).resolves.toEqual({ hits: [] });
+
+      expect(controller.signal.aborted).toBe(false);
+      expect(getEventListeners(controller.signal, "abort")).toEqual([
+        userListener,
+      ]);
+      controller.abort();
+      expect(userListener).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("get", () => {
+    test("cleans up completed requests without changing another pending request's listeners", async () => {
+      const firstController = new AbortController();
+      const secondController = new AbortController();
+      const firstListener = vi.fn();
+      const secondListener = vi.fn();
+      firstController.signal.addEventListener("abort", firstListener);
+      secondController.signal.addEventListener("abort", secondListener);
+      let resolveFirstResponse!: (value: unknown) => void;
+      const firstResponse = {
+        promise: new Promise<unknown>((resolve) => {
+          resolveFirstResponse = resolve;
+        }),
+        resolve: (value: unknown) => resolveFirstResponse(value),
+      };
+      let resolveSecondResponse!: (value: unknown) => void;
+      const secondResponse = {
+        promise: new Promise<unknown>((resolve) => {
+          resolveSecondResponse = resolve;
+        }),
+        resolve: (value: unknown) => resolveSecondResponse(value),
+      };
+      const response = { status: "available" };
+      const httpRequests = new HttpRequests({
+        host: "http://localhost:7700",
+        timeout: 60_000,
+        httpClient: vi
+          .fn()
+          .mockReturnValueOnce(firstResponse.promise)
+          .mockReturnValueOnce(secondResponse.promise),
+      });
+
+      const firstRequest = httpRequests.get({
+        path: "health",
+        extraRequestInit: { signal: firstController.signal },
+      });
+      const secondRequest = httpRequests.get({
+        path: "health",
+        extraRequestInit: { signal: secondController.signal },
+      });
+      const secondListeners = getEventListeners(
+        secondController.signal,
+        "abort",
+      );
+      firstResponse.resolve(response);
+      const firstResult = await firstRequest;
+      const firstListenersAfterCompletion = getEventListeners(
+        firstController.signal,
+        "abort",
+      );
+      const secondListenersWhilePending = getEventListeners(
+        secondController.signal,
+        "abort",
+      );
+      secondResponse.resolve(response);
+      const secondResult = await secondRequest;
+
+      expect(firstResult).toEqual(response);
+      expect(secondResult).toEqual(response);
+      expect(firstListenersAfterCompletion).toEqual([firstListener]);
+      expect(secondListenersWhilePending).toEqual(secondListeners);
+      expect(getEventListeners(secondController.signal, "abort")).toEqual([
+        secondListener,
+      ]);
+    });
+  });
+
+  describe("postStream", () => {
     test("caller abort reaches the transport after postStream resolves", async () => {
       fetchSpy.mockImplementation(() => {
         throw new Error("This test must not perform an HTTP request");
@@ -496,94 +588,6 @@ describe("HttpRequests", () => {
         reader.releaseLock();
       }
     }, 2000);
-
-    test("cleans up completed requests without changing another pending request's listeners", async () => {
-      const firstController = new AbortController();
-      const secondController = new AbortController();
-      const firstListener = vi.fn();
-      const secondListener = vi.fn();
-      firstController.signal.addEventListener("abort", firstListener);
-      secondController.signal.addEventListener("abort", secondListener);
-      let resolveFirstResponse!: (value: unknown) => void;
-      const firstResponse = {
-        promise: new Promise<unknown>((resolve) => {
-          resolveFirstResponse = resolve;
-        }),
-        resolve: (value: unknown) => resolveFirstResponse(value),
-      };
-      let resolveSecondResponse!: (value: unknown) => void;
-      const secondResponse = {
-        promise: new Promise<unknown>((resolve) => {
-          resolveSecondResponse = resolve;
-        }),
-        resolve: (value: unknown) => resolveSecondResponse(value),
-      };
-      const response = { status: "available" };
-      const httpRequests = new HttpRequests({
-        host: "http://localhost:7700",
-        timeout: 60_000,
-        httpClient: vi
-          .fn()
-          .mockReturnValueOnce(firstResponse.promise)
-          .mockReturnValueOnce(secondResponse.promise),
-      });
-
-      const firstRequest = httpRequests.get({
-        path: "health",
-        extraRequestInit: { signal: firstController.signal },
-      });
-      const secondRequest = httpRequests.get({
-        path: "health",
-        extraRequestInit: { signal: secondController.signal },
-      });
-      const secondListeners = getEventListeners(
-        secondController.signal,
-        "abort",
-      );
-      firstResponse.resolve(response);
-      const firstResult = await firstRequest;
-      const firstListenersAfterCompletion = getEventListeners(
-        firstController.signal,
-        "abort",
-      );
-      const secondListenersWhilePending = getEventListeners(
-        secondController.signal,
-        "abort",
-      );
-      secondResponse.resolve(response);
-      const secondResult = await secondRequest;
-
-      expect(firstResult).toEqual(response);
-      expect(secondResult).toEqual(response);
-      expect(firstListenersAfterCompletion).toEqual([firstListener]);
-      expect(secondListenersWhilePending).toEqual(secondListeners);
-      expect(getEventListeners(secondController.signal, "abort")).toEqual([
-        secondListener,
-      ]);
-    });
-
-    test("preserves the caller signal when no timeout is configured", async () => {
-      const controller = new AbortController();
-      const userListener = vi.fn();
-      controller.signal.addEventListener("abort", userListener);
-      const client = new Meilisearch({
-        host: "http://localhost:7700",
-        httpClient: vi.fn().mockResolvedValue({ hits: [] }),
-      });
-
-      await expect(
-        client.index("movies").search("prince", undefined, {
-          signal: controller.signal,
-        }),
-      ).resolves.toEqual({ hits: [] });
-
-      expect(controller.signal.aborted).toBe(false);
-      expect(getEventListeners(controller.signal, "abort")).toEqual([
-        userListener,
-      ]);
-      controller.abort();
-      expect(userListener).toHaveBeenCalledOnce();
-    });
   });
 
   describe("Index#searchGet", () => {
