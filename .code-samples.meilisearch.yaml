@@ -35,8 +35,8 @@ delete_an_index_1: |-
   client.deleteIndex('movies')
 swap_indexes_1: |-
   client.swapIndexes([
-    { indexes: ['indexA', 'indexB'], rename: false },
-    { indexes: ['indexX', 'indexY'], rename: false }
+    { indexes: ['indexA', 'indexB'] },
+    { indexes: ['indexX', 'indexY'] }
   ])
 get_one_document_1: |-
   client
@@ -866,6 +866,36 @@ chats_api_streaming_completion_1: |-
       }
     ]
   })
+chats_api_summarization_completion_1: |-
+  const stream = await client.chat('WORKSPACE_NAME').streamCompletion({
+    model: 'PROVIDER_MODEL_UID',
+    stream: true,
+    messages: [
+      {
+        role: 'user',
+        content: 'What is the return policy for electronics?'
+      }
+    ],
+    tools: [
+      {
+        type: 'function',
+        function: {
+          name: '_meiliSearchSources',
+          description: 'Provides sources of the search',
+          parameters: {
+            type: 'object',
+            properties: {
+              call_id: { type: 'string', description: 'The call ID to track the original search' },
+              documents: { type: 'array', items: { type: 'object' }, description: 'The documents associated with the search' }
+            },
+            required: ['call_id', 'documents'],
+            additionalProperties: false
+          },
+          strict: true
+        }
+      }
+    ]
+  })
 chats_api_summarization_settings_1: |-
   client.chat('WORKSPACE_NAME').update({
     prompts: {
@@ -966,6 +996,117 @@ combine_text_and_image_search_1: |-
         }
       }
     }
+  })
+combine_text_and_image_search_2: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'comfortable running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 0.8
+        }
+      },
+      {
+        indexUid: 'products',
+        media: {
+          image: 'https://example.com/red-sneaker.jpg'
+        },
+        hybrid: {
+          embedder: 'image',
+          semanticRatio: 1
+        }
+      }
+    ]
+  })
+combine_text_and_image_search_3: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'comfortable running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 0.8
+        },
+        federationOptions: { weight: 1 }
+      },
+      {
+        indexUid: 'products',
+        media: {
+          image: 'https://example.com/red-sneaker.jpg'
+        },
+        hybrid: {
+          embedder: 'image',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.5 }
+      }
+    ]
+  })
+combine_text_and_image_search_4: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'red running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 0
+        },
+        federationOptions: { weight: 1 }
+      },
+      {
+        indexUid: 'products',
+        q: 'red running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.8 }
+      },
+      {
+        indexUid: 'products',
+        media: {
+          image: 'https://example.com/red-sneaker.jpg'
+        },
+        hybrid: {
+          embedder: 'image',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.5 }
+      }
+    ]
+  })
+combine_text_and_image_search_5: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'summer dress',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 0.7
+        },
+        federationOptions: { weight: 1 }
+      },
+      {
+        indexUid: 'inspiration',
+        media: {
+          image: 'https://example.com/summer-outfit.jpg'
+        },
+        hybrid: {
+          embedder: 'image',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.6 }
+      }
+    ]
   })
 compact_an_index_1: |-
   client.index('movies').compact()
@@ -1257,6 +1398,18 @@ federated_search_multi_search_weight_1: |-
         indexUid: 'tickets',
         q: 'rotondo'
       }
+    ]
+  })
+federated_search_pagination_1: |-
+  client.multiSearch({
+    federation: {
+      page: 2,
+      hitsPerPage: 10
+    },
+    queries: [
+      { indexUid: 'profiles', q: 'Nguyen' },
+      { indexUid: 'chats', q: 'Nguyen' },
+      { indexUid: 'tickets', q: 'Nguyen' }
     ]
   })
 filter_by_geo_bounding_box_1: |-
@@ -1582,11 +1735,56 @@ multiple_embedders_1: |-
       }
     }
   })
+multiple_embedders_2: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 0
+        },
+        federationOptions: { weight: 1 }
+      },
+      {
+        indexUid: 'products',
+        q: 'running shoes',
+        hybrid: {
+          embedder: 'text',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.8 }
+      },
+      {
+        indexUid: 'products',
+        media: {
+          image: 'https://example.com/shoe.jpg'
+        },
+        hybrid: {
+          embedder: 'image',
+          semanticRatio: 1
+        },
+        federationOptions: { weight: 0.5 }
+      }
+    ]
+  })
 multiple_embedders_3: |-
   client.index('products').search('comfortable running shoes', {
     hybrid: {
       embedder: 'text',
       semanticRatio: 0.5
+    }
+  })
+multiple_embedders_4: |-
+  client.index('products').search(null, {
+    media: {
+      image: 'https://example.com/shoe.jpg'
+    },
+    hybrid: {
+      embedder: 'image',
+      semanticRatio: 1
     }
   })
 performance_tuning_1: |-
@@ -1632,6 +1830,19 @@ personalize_ecommerce_search_1: |-
     personalize: {
       userContext: 'Frequently buys electronics. Prefers Samsung, Sony. Budget-conscious shopper. Recently searched for wireless earbuds, portable speakers.'
     }
+  })
+personalized_search_1: |-
+  client.multiSearch({
+    federation: {
+      limit: 20,
+      personalize: {
+        userContext: 'Enjoys hiking and camping, recently bought a two-person tent'
+      }
+    },
+    queries: [
+      { indexUid: 'products', q: 'sleeping bag' },
+      { indexUid: 'guides', q: 'sleeping bag' }
+    ]
   })
 phrase_search_1: |-
   client.index('movies').search('"star wars" "empire strikes"')
@@ -2103,6 +2314,10 @@ update_experimental_features_multimodal_1: |-
 update_experimental_features_network_1: |-
   client.updateExperimentalFeatures({
     network: true
+  })
+update_experimental_features_tasks_streaming_route_1: |-
+  client.updateExperimentalFeatures({
+    tasksStreamingRoute: true
   })
 update_faceting_settings_max_values_per_facet_1: |-
   client.index('books').updateFaceting({
