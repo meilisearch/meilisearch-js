@@ -93,6 +93,19 @@ describe("webhooks", () => {
     expect(response.headers?.authorization).toEqual(EXPECTED_UPDATED_TOKEN);
   });
 
+  it("can remove a header with null", async () => {
+    const createdWebhook = await adminClient.createWebhook({
+      url: "https://example.com",
+      headers: { authorization: DEFAULT_TOKEN, referer: "https://example.com" },
+    });
+    const response = await adminClient.updateWebhook(createdWebhook.uuid, {
+      headers: { referer: null },
+    } satisfies WebhookUpdatePayload);
+
+    expect(response.headers).not.toHaveProperty("referer");
+    expect(response.headers?.authorization).toEqual(EXPECTED_DEFAULT_TOKEN);
+  });
+
   it("can delete a webhook", async () => {
     const createdWebhook = await adminClient.createWebhook(WEBHOOK_PAYLOAD);
     const deleteResponse = await adminClient.deleteWebhook(createdWebhook.uuid);

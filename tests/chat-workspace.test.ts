@@ -32,6 +32,15 @@ describe("chat workspace", () => {
         model: "test-model",
         messages: [{ role: "user", content: "Hello" }],
         stream: true,
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: "_meiliSearchProgress",
+              description: "Reports real-time search progress",
+            },
+          },
+        ],
       } satisfies ChatCompletionRequest;
 
       const stream = await client.chat("team/help").streamCompletion(request);

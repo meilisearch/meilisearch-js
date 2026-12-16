@@ -11,8 +11,13 @@ export type RuntimeTogglableFeatures = {
   editDocumentsByFunction?: boolean | null;
   foreignKeys?: boolean | null;
   getTaskDocumentsRoute?: boolean | null;
+  ignoreEmbedderFailure?: boolean | null;
+  legacySearch?: boolean | null;
   logsRoute?: boolean | null;
+  mcpRoute?: boolean | null;
   metrics?: boolean | null;
   multimodal?: boolean | null;
   network?: boolean | null;
+  taskQueueCompactionRoute?: boolean | null;
+  tasksStreamingRoute?: boolean | null;
 };

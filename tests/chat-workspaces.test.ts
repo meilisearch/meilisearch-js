@@ -26,6 +26,10 @@ const WORKSPACE_SETTINGS = {
   prompts: {
     system:
       "You are a helpful assistant that answers questions based on the provided context.",
+    searchDescription: "Search the movies index",
+    searchQParam: "The search query",
+    searchFilterParam: "The search filter",
+    searchIndexUidParam: "The index to search in",
   },
 } satisfies ChatWorkspaceSettings;
 
