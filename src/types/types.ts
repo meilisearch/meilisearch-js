@@ -234,7 +234,10 @@ export type MediaBinary = {
 };
 
 /** Search request media payload with named search fragments */
-export type MediaPayload = Record<string, Record<string, string | MediaBinary>>;
+export type MediaPayload = Record<
+  string,
+  string | Record<string, string | MediaBinary>
+>;
 
 // https://www.meilisearch.com/docs/reference/api/settings#localized-attributes
 export type Locale = string;
@@ -312,10 +315,13 @@ export type FederationOptions = { weight: number; remote?: string };
 export type MultiSearchFederation = {
   limit?: number;
   offset?: number;
+  page?: number;
+  hitsPerPage?: number;
   facetsByIndex?: Record<string, string[]>;
   mergeFacets?: MergeFacets | null;
   showPerformanceDetails?: boolean;
   distinct?: string;
+  personalize?: Personalize;
 };
 
 export type MultiSearchQuery = SearchParams & { indexUid: string };
@@ -898,6 +904,10 @@ export type ChatWorkspaceSettings = {
   apiKey: string;
   prompts: {
     system: string;
+    searchDescription?: string;
+    searchQParam?: string;
+    searchFilterParam?: string;
+    searchIndexUidParam?: string;
   };
 };
 
@@ -908,6 +918,16 @@ export type ChatCompletionRequest = {
     content: string;
   }[];
   stream: boolean;
+  /** Tools the model may call, only functions are supported */
+  tools?: {
+    type: "function";
+    function: {
+      name: string;
+      description?: string;
+      parameters?: Record<string, unknown>;
+      strict?: boolean;
+    };
+  }[];
 };
 
 export type ChatSettings = {

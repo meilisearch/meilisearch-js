@@ -18,10 +18,15 @@ afterAll(async () => {
     editDocumentsByFunction: false,
     foreignKeys: false,
     getTaskDocumentsRoute: false,
+    ignoreEmbedderFailure: false,
+    legacySearch: false,
     logsRoute: false,
+    mcpRoute: false,
     metrics: false,
     multimodal: false,
     network: false,
+    taskQueueCompactionRoute: false,
+    tasksStreamingRoute: false,
   } satisfies { [TKey in keyof RuntimeTogglableFeatures]-?: false });
 });
 
@@ -34,10 +39,15 @@ test(`${ms.updateExperimentalFeatures.name} and ${ms.getExperimentalFeatures.nam
     editDocumentsByFunction: true,
     foreignKeys: true,
     getTaskDocumentsRoute: true,
+    ignoreEmbedderFailure: true,
+    legacySearch: true,
     logsRoute: true,
+    mcpRoute: true,
     metrics: true,
     multimodal: true,
     network: true,
+    taskQueueCompactionRoute: true,
+    tasksStreamingRoute: true,
   };
 
   const updateResponse = await ms.updateExperimentalFeatures(features);

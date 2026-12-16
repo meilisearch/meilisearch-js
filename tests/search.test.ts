@@ -6,11 +6,14 @@ import {
   afterAll,
   beforeAll,
   vi,
+  expectTypeOf,
 } from "vitest";
 import { ErrorStatusCode, MatchingStrategies } from "../src/types/index.js";
 import type {
   FederatedMultiSearchParams,
   MultiSearchParams,
+  MultiSearchFederation,
+  SearchParams,
 } from "../src/types/index.js";
 import {
   clearAllIndexes,
@@ -254,6 +257,23 @@ describe.each([
     expect(Array.isArray(response2.hits)).toBe(true);
     expect(response2.hits.length).toEqual(2);
     expect(response2.hits[0].id).toEqual(1344);
+  });
+
+  test(`${permission} key: Multi index search with federation and pagination`, async () => {
+    const client = await getClient(permission);
+
+    const response = await client.multiSearch({
+      federation: { page: 1, hitsPerPage: 1 },
+      queries: [
+        { indexUid: index.uid, q: "456", attributesToSearchOn: ["id"] },
+        { indexUid: index.uid, q: "1344", attributesToSearchOn: ["id"] },
+      ],
+    });
+
+    expect(response.hits.length).toEqual(1);
+    expect(response).toHaveProperty("page", 1);
+    expect(response).toHaveProperty("hitsPerPage", 1);
+    expect(response).toHaveProperty("totalHits", 2);
   });
 
   test(`${permission} key: Multi index search with federation and remote`, async () => {
@@ -1710,4 +1730,15 @@ describe("meilisearch", () => {
 afterAll(async () => {
   await clearNetworkTopology();
   await clearAllIndexes(config);
+});
+
+test("search request types accept the documented shapes", () => {
+  expectTypeOf({
+    media: { image: "https://example.com/shoe.jpg" },
+  }).toExtend<SearchParams>();
+  expectTypeOf({
+    page: 1,
+    hitsPerPage: 10,
+    personalize: { userContext: "Likes running shoes" },
+  }).toExtend<MultiSearchFederation>();
 });

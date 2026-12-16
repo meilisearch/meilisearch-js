@@ -557,6 +557,20 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         expect(resolvedTask.details?.swaps).toEqual(swaps);
       });
 
+      test(`${permission} key: Swap two indexes without the rename field`, async () => {
+        const client = await getClient(permission);
+        await client.createIndex(index.uid).waitTask();
+        await client.createIndex(index2.uid).waitTask();
+
+        const swaps: IndexSwap[] = [{ indexes: [index.uid, index2.uid] }];
+
+        const resolvedTask = await client.swapIndexes(swaps).waitTask();
+        expect(resolvedTask.status).toEqual("succeeded");
+        expect(resolvedTask.details?.swaps).toEqual([
+          { ...swaps[0], rename: false },
+        ]);
+      });
+
       test(`${permission} key: Swap two indexes with one that does not exist`, async () => {
         const client = await getClient(permission);
 
