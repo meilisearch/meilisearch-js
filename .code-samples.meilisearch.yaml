@@ -766,6 +766,12 @@ basic_security_tutorial_admin_1: |-
   client.createIndex('medical_records', { primaryKey: 'id' })
 basic_security_tutorial_search_1: |-
   client.index('medical_records').search('appointments')
+binary_quantization_1: |-
+  client.index('products').updateEmbedders({
+    default: {
+      binaryQuantized: true
+    }
+  })
 binary_quantization_2: |-
   client.index('products').updateEmbedders({
     default: {
@@ -855,6 +861,14 @@ chat_get_settings_1: |-
   client.chat('WORKSPACE_NAME').get()
 chat_patch_settings_1: |-
   client.chat('WORKSPACE_NAME').update({ apiKey: 'your-valid-api-key' })
+chat_patch_settings_prompts_1: |-
+  client.chat('WORKSPACE_NAME').update({
+    prompts: {
+      searchDescription: 'Search the outdoor gear catalog whenever the user asks about products, prices, availability, or specifications. Do not use it for generic small talk.',
+      searchQParam: 'A short natural-language query capturing the user intent. Rewrite long questions into 3 to 8 keywords. Preserve product names and brand names verbatim.',
+      searchIndexUidParam: 'Choose between: "products" for physical gear, accessories, and apparel; "guides" for how-to articles and buying guides; "reviews" for customer reviews and ratings. Use "products" by default.'
+    }
+  })
 chats_api_streaming_completion_1: |-
   const stream = await client.chat('WORKSPACE_NAME').streamCompletion({
     model: 'PROVIDER_MODEL_UID',
