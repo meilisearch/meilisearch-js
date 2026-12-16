@@ -20,6 +20,7 @@ import type {
   DocumentQuery,
   DocumentOptions,
   Settings,
+  SettingsPayload,
   Synonyms,
   StopWords,
   RankingRules,
@@ -43,6 +44,7 @@ import type {
   Dictionary,
   ProximityPrecision,
   Embedders,
+  EmbeddersPayload,
   SearchCutoffMs,
   SearchSimilarDocumentsParams,
   LocalizedAttributes,
@@ -640,7 +642,7 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param settings - Object containing parameters with their updated values
    * @returns Promise containing an EnqueuedTask
    */
-  updateSettings(settings: Settings): EnqueuedTaskPromise {
+  updateSettings(settings: SettingsPayload): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
       path: `indexes/${this.#encodedUid}/settings`,
       body: settings,
@@ -1285,7 +1287,7 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param embedders - Object that contains the new embedders settings.
    * @returns Promise containing an EnqueuedTask or null
    */
-  updateEmbedders(embedders: Embedders): EnqueuedTaskPromise {
+  updateEmbedders(embedders: EmbeddersPayload): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
       path: `indexes/${this.#encodedUid}/settings/embedders`,
       body: embedders,

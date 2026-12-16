@@ -708,6 +708,14 @@ export type Embedder =
 
 export type Embedders = Record<string, Embedder> | null;
 
+/**
+ * Embedder update: Meilisearch merges the given fields into the existing
+ * embedder, so every field is optional, including `source`.
+ */
+export type EmbedderPayload = Partial<NonNullable<Embedder>> | null;
+
+export type EmbeddersPayload = Record<string, EmbedderPayload> | null;
+
 /** @see {@link https://www.meilisearch.com/docs/reference/api/settings/update-faceting} */
 export type FacetOrder = "alpha" | "count" | "sampledCount";
 
@@ -777,6 +785,10 @@ export type Settings = {
   prefixSearch?: "indexingTime" | "disabled";
   /** Whether word positions are computed at indexing time */
   wordPosition?: WordPositionSettings;
+};
+
+export type SettingsPayload = Omit<Settings, "embedders"> & {
+  embedders?: EmbeddersPayload;
 };
 
 /*
@@ -909,6 +921,16 @@ export type ChatWorkspaceSettings = {
     searchFilterParam?: string;
     searchIndexUidParam?: string;
   };
+};
+
+/**
+ * Meilisearch merges the given fields, including each prompt, into the current
+ * settings.
+ */
+export type ChatWorkspaceSettingsPayload = Partial<
+  Omit<ChatWorkspaceSettings, "prompts">
+> & {
+  prompts?: Partial<ChatWorkspaceSettings["prompts"]>;
 };
 
 export type ChatCompletionRequest = {

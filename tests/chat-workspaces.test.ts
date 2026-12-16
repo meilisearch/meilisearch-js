@@ -1,6 +1,9 @@
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, expectTypeOf, test } from "vitest";
 import { getClient, dataset } from "./utils/meilisearch-test-utils.js";
-import type { ChatWorkspaceSettings } from "../src/types/types.js";
+import type {
+  ChatWorkspaceSettings,
+  ChatWorkspaceSettingsPayload,
+} from "../src/types/types.js";
 
 beforeAll(async () => {
   const client = await getClient("Admin");
@@ -51,6 +54,33 @@ test("it can get workspace settings", async () => {
   await client.chat("myWorkspace").update(WORKSPACE_SETTINGS);
   const response = await client.chat("myWorkspace").get();
   expect(response).toMatchObject(WORKSPACE_SETTINGS_WITHOUT_API_KEY);
+});
+
+test("it can update only some prompts", async () => {
+  const client = await getClient("Admin");
+  await client.chat("myWorkspace").update(WORKSPACE_SETTINGS);
+
+  const prompts = {
+    searchDescription: "Search the movies index by title or overview",
+    searchIndexUidParam: "Always use the movies index",
+  };
+  const response = await client.chat("myWorkspace").update({ prompts });
+
+  // Prompts not sent are kept, so `system` is still returned
+  expect(response.prompts).toEqual({
+    ...WORKSPACE_SETTINGS.prompts,
+    ...prompts,
+  });
+  expectTypeOf(response.prompts.system).toEqualTypeOf<string>();
+});
+
+test("chat workspace update payload accepts partial prompts", () => {
+  expectTypeOf({
+    prompts: { searchQParam: "The search query" },
+  }).toExtend<ChatWorkspaceSettingsPayload>();
+  expectTypeOf({
+    prompts: { searchQParam: "The search query" },
+  }).not.toExtend<Partial<ChatWorkspaceSettings>>();
 });
 
 test("it can list workspaces", async () => {

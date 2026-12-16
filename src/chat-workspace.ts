@@ -1,6 +1,7 @@
 import type { HttpRequests } from "./http-requests.js";
 import type {
   ChatWorkspaceSettings,
+  ChatWorkspaceSettingsPayload,
   ChatCompletionRequest,
 } from "./types/types.js";
 
@@ -37,7 +38,7 @@ export class ChatWorkspace {
    * @see {@link https://www.meilisearch.com/docs/reference/api/chats/update-settings-of-a-chat-workspace}
    */
   async update(
-    settings: Partial<ChatWorkspaceSettings>,
+    settings: ChatWorkspaceSettingsPayload,
   ): Promise<ChatWorkspaceSettings> {
     return await this.#httpRequest.patch({
       path: `chats/${encodeURIComponent(this.#workspace)}/settings`,
