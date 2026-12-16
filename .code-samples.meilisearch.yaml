@@ -35,8 +35,8 @@ delete_an_index_1: |-
   client.deleteIndex('movies')
 swap_indexes_1: |-
   client.swapIndexes([
-    { 'indexes': ['indexA', 'indexB'] },
-    { 'indexes': ['indexX', 'indexY'] }
+    { indexes: ['indexA', 'indexB'], rename: false },
+    { indexes: ['indexX', 'indexY'], rename: false }
   ])
 get_one_document_1: |-
   client
@@ -131,7 +131,7 @@ create_a_key_1: |-
     description: 'Add documents: Products API key',
     actions: ['documents.add'],
     indexes: ['products'],
-    expiresAt: '2021-11-13T00:00:00Z'
+    expiresAt: new Date('2042-04-02T00:42:42Z')
   })
 update_a_key_1: |-
   client.updateKey('6062abda-a5aa-4414-ac91-ecd7944c0f8d', {
@@ -351,13 +351,13 @@ getting_started_add_documents: |-
 
   // In your .js file:
   // With the `require` syntax:
-  const { MeiliSearch } = require('meilisearch')
+  const { Meilisearch } = require('meilisearch')
   const movies = require('./movies.json')
   // With the `import` syntax:
-  import { MeiliSearch } from 'meilisearch'
+  import { Meilisearch } from 'meilisearch'
   import movies from './movies.json'
 
-  const client = new MeiliSearch({
+  const client = new Meilisearch({
     host: 'MEILISEARCH_URL',
     apiKey: 'aSampleMasterKey'
   })
@@ -536,19 +536,19 @@ tenant_token_guide_generate_sdk_1: |-
   }
   const apiKey = 'B5KdX2MY2jV6EXfUs6scSfmC...'
   const apiKeyUid = '85c3c2f9-bdd6-41f1-abd8-11fcf80e0f76'
-  const expiresAt = new Date('2025-12-20') // optional
+  const expiresAt = new Date('2030-12-20') // optional
 
   const token = await generateTenantToken({ apiKey, apiKeyUid, searchRules, expiresAt })
 tenant_token_guide_search_sdk_1: |-
-  const frontEndClient = new MeiliSearch({ host: 'MEILISEARCH_URL', apiKey: token })
+  const frontEndClient = new Meilisearch({ host: 'MEILISEARCH_URL', apiKey: token })
   frontEndClient.index('patient_medical_records').search('blood test')
 authorization_header_1: |-
-  const client = new MeiliSearch({ host: 'MEILISEARCH_URL', apiKey: 'masterKey' })
+  const client = new Meilisearch({ host: 'MEILISEARCH_URL', apiKey: 'masterKey' })
   client.getKeys()
 facet_search_1: |-
   client.index('books').searchForFacetValues({
     facetQuery: 'fiction',
-    facetName: 'genres'
+    facetName: 'genres',
     filter: 'rating > 3'
   })
 facet_search_2: |-
@@ -605,7 +605,7 @@ update_embedders_1: |-
       source: 'openAi',
       apiKey: 'OPEN_AI_API_KEY',
       model: 'text-embedding-3-small',
-      documentTemplate: 'A document titled '{{doc.title}}' whose description starts with {{doc.overview|truncatewords: 20}}'
+      documentTemplate: "A document titled '{{doc.title}}' whose description starts with {{doc.overview|truncatewords: 20}}"
     }
   });
 webhooks_get_1: |-
@@ -633,13 +633,16 @@ compact_index_1: |-
 get_network_1: |-
   client.getNetwork()
 update_network_1: |-
-  client.initializeNetwork({
-    self: 'https://instance1.meilisearch.com',
+  client.updateNetwork({
+    self: 'ms-00',
     remotes: {
-      instance2: {
-        url: 'https://instance2.meilisearch.com',
-        searchApiKey: 'SEARCH_API_KEY',
-        writeApiKey: 'WRITE_API_KEY'
+      'ms-00': {
+        url: 'http://INSTANCE_URL',
+        searchApiKey: 'INSTANCE_API_KEY'
+      },
+      'ms-01': {
+        url: 'http://ANOTHER_INSTANCE_URL',
+        searchApiKey: 'ANOTHER_INSTANCE_API_KEY'
       }
     }
   })
@@ -682,3 +685,1476 @@ get_chat_workspace_1: |-
   client.getChatWorkspace('WORKSPACE_NAME')
 delete_chat_workspace_1: |-
   client.deleteChatWorkspace('WORKSPACE_NAME')
+add_and_update_documents_1: |-
+  client.index('movies').addDocuments([
+    { id: 1, title: 'Movie One' },
+    { id: 2, title: 'Movie Two' },
+    { id: 3, title: 'Movie Three' }
+  ])
+add_and_update_documents_2: |-
+  client.index('movies').addDocuments([
+    { id: 1, title: 'Updated Title' },
+    { id: 99999, title: 'This document does not exist' }
+  ], { skipCreation: true })
+add_and_update_documents_3: |-
+  client.index('movies').getDocuments({
+    ids: ['id1', 'id2', 'id3']
+  })
+add_or_replace_documents_csv_1: |-
+  const fs = require('fs')
+  const movies = fs.readFileSync('./movies.csv', 'utf-8')
+  client.index('movies').addDocumentsFromString(movies, 'text/csv')
+add_or_replace_documents_ndjson_1: |-
+  const fs = require('fs')
+  const movies = fs.readFileSync('./movies.ndjson', 'utf-8')
+  client.index('movies').addDocumentsFromString(movies, 'application/x-ndjson')
+ai_search_getting_started_embedders_1: |-
+  client.index('kitchenware').updateEmbedders({
+    'products-openai': {
+      source: 'openAi',
+      apiKey: 'OPEN_AI_API_KEY',
+      model: 'text-embedding-3-small',
+      documentTemplate: "An object used in a kitchen named '{{doc.name}}'"
+    }
+  })
+ai_search_getting_started_search_1: |-
+  client.index('kitchenware').search('kitchen utensils made of wood', {
+    hybrid: {
+      embedder: 'products-openai'
+    }
+  })
+ai_search_user_embeddings_documents_1: |-
+  client.index('INDEX_NAME').addDocuments([
+    { id: 0, _vectors: { EMBEDDER_NAME: [0, 0.8, -0.2] }, text: 'frying pan' },
+    { id: 1, _vectors: { EMBEDDER_NAME: [1, -0.2, 0] }, text: 'baking dish' }
+  ])
+ai_search_user_embeddings_search_vector_filter_1: |-
+  client.index('INDEX_NAME').search('', {
+    vector: [0, 1, 2],
+    filter: 'price < 10',
+    sort: ['price:asc'],
+    hybrid: {
+      embedder: 'EMBEDDER_NAME'
+    }
+  })
+analytics_event_bind_search_1: |-
+  client.index('INDEX_NAME').search('', {}, {
+    headers: { 'X-MS-USER-ID': 'MEILISEARCH_USER_ID' }
+  })
+analytics_search_with_metadata_1: |-
+  client.index('movies').search('action hero', {}, {
+    headers: { 'Meili-Include-Metadata': 'true' }
+  })
+async_guide_filter_by_statuses_2: |-
+  client.tasks.getTasks({ statuses: ['failed', 'canceled'] })
+attributes_to_search_on_1: |-
+  client.index('movies').search('adventure', {
+    attributesToSearchOn: ['title']
+  })
+basic_search_1: |-
+  client.index('movies').search('galaxy')
+basic_search_2: |-
+  client.index('movies').search('galxy')
+basic_search_3: |-
+  client.index('movies').search('dark knight')
+basic_search_4: |-
+  client.index('movies').search('action', {
+    limit: 5,
+    offset: 10
+  })
+basic_security_tutorial_admin_1: |-
+  client.createIndex('medical_records', { primaryKey: 'id' })
+basic_security_tutorial_search_1: |-
+  client.index('medical_records').search('appointments')
+binary_quantization_2: |-
+  client.index('products').updateEmbedders({
+    default: {
+      source: 'openAi',
+      apiKey: 'OPEN_AI_API_KEY',
+      model: 'text-embedding-3-large',
+      binaryQuantized: true
+    }
+  })
+boost_results_across_indexes_1: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'wireless headphones',
+        federationOptions: { weight: 1.5 }
+      },
+      {
+        indexUid: 'blog_posts',
+        q: 'wireless headphones',
+        federationOptions: { weight: 0.8 }
+      }
+    ]
+  })
+build_faceted_navigation_1: |-
+  client.index('books').search('classic', {
+    filter: 'genres = Classics',
+    facets: ['genres', 'language', 'rating']
+  })
+build_faceted_navigation_2: |-
+  client.index('books').search('classic', {
+    filter: 'genres = Classics AND language = English AND rating >= 4',
+    facets: ['genres', 'language', 'rating']
+  })
+build_unified_search_bar_1: |-
+  client.multiSearch({
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'running shoes',
+        limit: 4,
+        attributesToRetrieve: ['id', 'name', 'price', 'image_url']
+      },
+      {
+        indexUid: 'articles',
+        q: 'running shoes',
+        limit: 3,
+        attributesToRetrieve: ['id', 'title', 'excerpt']
+      },
+      {
+        indexUid: 'users',
+        q: 'running shoes',
+        limit: 2,
+        attributesToRetrieve: ['id', 'username', 'avatar_url']
+      }
+    ]
+  })
+build_unified_search_bar_2: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'running shoes',
+        federationOptions: { weight: 1.2 }
+      },
+      {
+        indexUid: 'articles',
+        q: 'running shoes'
+      },
+      {
+        indexUid: 'users',
+        q: 'running shoes'
+      }
+    ]
+  })
+chat_create_key_1: |-
+  client.createKey({
+    name: 'Chat API Key',
+    description: 'API key for chat completions',
+    actions: ['search', 'chatCompletions'],
+    indexes: ['*'],
+    expiresAt: null
+  })
+chat_get_settings_1: |-
+  client.chat('WORKSPACE_NAME').get()
+chat_patch_settings_1: |-
+  client.chat('WORKSPACE_NAME').update({ apiKey: 'your-valid-api-key' })
+chats_api_streaming_completion_1: |-
+  const stream = await client.chat('WORKSPACE_NAME').streamCompletion({
+    model: 'PROVIDER_MODEL_UID',
+    stream: true,
+    messages: [
+      {
+        role: 'user',
+        content: 'What movies are about artificial intelligence?'
+      }
+    ]
+  })
+chats_api_summarization_settings_1: |-
+  client.chat('WORKSPACE_NAME').update({
+    prompts: {
+      system: 'You are a search assistant. When the user asks a question, provide a single concise answer based only on the search results. Keep your response to 2-3 sentences maximum. Do not ask follow-up questions. Do not use your general knowledge. If the search results do not contain enough information, say so briefly.'
+    }
+  })
+chats_api_workspace_settings_1: |-
+  client.chat('WORKSPACE_NAME').update({
+    source: 'openAi',
+    apiKey: 'PROVIDER_API_KEY',
+    prompts: {
+      system: 'You are a helpful assistant. Answer questions based only on the provided context.'
+    }
+  })
+cloudflare_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      cloudflare: {
+        source: 'rest',
+        apiKey: '<CLOUDFLARE_API_KEY>',
+        dimensions: 384,
+        documentTemplate: "A product named '{{doc.name}}': {{doc.description}}",
+        url: 'https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/run/@cf/baai/bge-small-en-v1.5',
+        request: {
+          text: ['{{text}}', '{{..}}']
+        },
+        response: {
+          result: {
+            data: ['{{embedding}}', '{{..}}']
+          }
+        }
+      }
+    }
+  })
+combine_filters_and_sort_1: |-
+  client.index('movies').updateSettings({
+    filterableAttributes: ['genres', 'release_date'],
+    sortableAttributes: ['rating', 'release_date']
+  })
+combine_filters_and_sort_2: |-
+  client.index('movies').search('', {
+    filter: 'genres = Action',
+    sort: ['rating:desc']
+  })
+combine_filters_and_sort_3: |-
+  client.index('movies').search('hero', {
+    filter: 'genres = Action AND rating > 7.0',
+    sort: ['release_date:desc']
+  })
+combine_filters_and_sort_4: |-
+  client.index('restaurants').search('pizza', {
+    filter: '_geoRadius(45.472735, 9.184019, 2000)',
+    sort: ['rating:desc']
+  })
+combine_filters_and_sort_5: |-
+  client.index('movies').search('', {
+    filter: 'genres = Action',
+    sort: ['rating:desc', 'release_date:desc']
+  })
+combine_text_and_image_search_1: |-
+  client.index('products').updateSettings({
+    embedders: {
+      text: {
+        source: 'openAi',
+        apiKey: 'OPEN_AI_API_KEY',
+        model: 'text-embedding-3-small',
+        documentTemplate: 'A product called {{doc.name}}: {{doc.description}}'
+      },
+      image: {
+        source: 'rest',
+        url: 'https://api.voyageai.com/v1/multimodalembeddings',
+        apiKey: 'VOYAGE_API_KEY',
+        dimensions: 1024,
+        indexingFragments: {
+          image: {
+            value: {
+              content: [
+                { type: 'image_url', image_url: '{{doc.image_url}}' }
+              ]
+            }
+          }
+        },
+        searchFragments: {
+          image: {
+            value: {
+              content: [
+                { type: 'image_url', image_url: '{{media.image}}' }
+              ]
+            }
+          }
+        },
+        request: {
+          inputs: ['{{fragment}}', '{{..}}'],
+          model: 'voyage-multimodal-3'
+        },
+        response: {
+          data: [{ embedding: '{{embedding}}' }, '{{..}}']
+        }
+      }
+    }
+  })
+compact_an_index_1: |-
+  client.index('movies').compact()
+composite_embedders_1: |-
+  client.index('movies').updateEmbedders({
+    hybrid: {
+      source: 'composite',
+      searchEmbedder: {
+        source: 'huggingFace',
+        model: 'BAAI/bge-base-en-v1.5'
+      },
+      indexingEmbedder: {
+        source: 'rest',
+        url: 'https://your-embedding-api.example.com/embed',
+        request: {
+          input: '{{text}}'
+        },
+        response: {
+          data: [
+            {
+              embedding: '{{embedding}}'
+            }
+          ]
+        },
+        dimensions: 768
+      }
+    }
+  })
+composite_embedders_2: |-
+  client.index('movies').search('feel-good adventure movie', {
+    hybrid: {
+      semanticRatio: 0.7,
+      embedder: 'hybrid'
+    }
+  })
+configure_cohere_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      'my-cohere': {
+        source: 'rest',
+        url: 'https://api.cohere.com/v1/embed',
+        apiKey: 'COHERE_API_KEY',
+        dimensions: 1024,
+        documentTemplate: "A product named '{{doc.name}}' described as '{{doc.description}}'",
+        request: {
+          model: 'embed-english-v3.0',
+          texts: ['{{text}}', '{{..}}'],
+          input_type: 'search_document'
+        },
+        response: {
+          embeddings: ['{{embedding}}', '{{..}}']
+        }
+      }
+    }
+  })
+configure_granular_filters_1: |-
+  client.index('products').updateSettings({
+    filterableAttributes: [
+      {
+        attributePatterns: ['genre', 'artist'],
+        features: {
+          facetSearch: true,
+          filter: {
+            equality: true,
+            comparison: false
+          }
+        }
+      },
+      {
+        attributePatterns: ['price', 'rating'],
+        features: {
+          facetSearch: false,
+          filter: {
+            equality: true,
+            comparison: true
+          }
+        }
+      }
+    ]
+  })
+configure_guardrails_system_prompt_1: |-
+  client.chat('WORKSPACE_NAME').update({
+    prompts: {
+      system: 'Your system prompt goes here.'
+    }
+  })
+configure_huggingface_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      'my-hf': {
+        source: 'huggingFace',
+        model: 'BAAI/bge-base-en-v1.5',
+        documentTemplate: "A product named '{{doc.name}}' described as '{{doc.description}}'"
+      }
+    }
+  })
+configure_openai_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      'my-openai': {
+        source: 'openAi',
+        model: 'text-embedding-3-small',
+        apiKey: 'OPEN_AI_API_KEY',
+        documentTemplate: "A product named '{{doc.name}}' described as '{{doc.description}}'"
+      }
+    }
+  })
+configure_rest_embedder_1: |-
+  client.index('INDEX_NAME').updateEmbedders({
+    EMBEDDER_NAME: {
+      source: 'rest',
+      url: 'PROVIDER_URL',
+      request: {
+        model: 'MODEL_NAME',
+        input: ['{{text}}', '{{..}}']
+      },
+      response: {
+        data: [
+          { embedding: '{{embedding}}' },
+          '{{..}}'
+        ]
+      },
+      apiKey: 'PROVIDER_API_KEY',
+      documentTemplate: 'SHORT_AND_RELEVANT_DOCUMENT_TEMPLATE'
+    }
+  })
+debug_search_performance_1: |-
+  client.index('movies').search('glass', {
+    showPerformanceDetails: true
+  })
+debug_search_performance_2: |-
+  client.multiSearch({
+    queries: [
+      {
+        indexUid: 'movies',
+        q: 'glass',
+        showPerformanceDetails: true
+      },
+      {
+        indexUid: 'actors',
+        q: 'samuel',
+        showPerformanceDetails: true
+      }
+    ]
+  })
+debug_search_performance_3: |-
+  client.multiSearch({
+    federation: {
+      showPerformanceDetails: true
+    },
+    queries: [
+      { indexUid: 'movies', q: 'glass' },
+      { indexUid: 'books', q: 'glass' }
+    ]
+  })
+debug_search_performance_4: |-
+  client.index('movies').searchSimilarDocuments({
+    id: '143',
+    embedder: 'EMBEDDER_NAME',
+    showPerformanceDetails: true
+  })
+delete_documents_at_scale_1: |-
+  client.index('listings').updateSettings({
+    filterableAttributes: ['status', 'expires_at']
+  })
+delete_documents_at_scale_2: |-
+  client.index('products').deleteDocuments({
+    filter: "status = 'archived'"
+  })
+delete_documents_at_scale_3: |-
+  client.index('products').deleteDocuments(['id1', 'id2', 'id3', 'id4', 'id5'])
+document_relations_1: |-
+  client.index('actors').addDocuments([
+    { id: 1, name: 'Tom Hanks', born: 1956 },
+    { id: 2, name: 'Robin Wright', born: 1966 },
+    { id: 3, name: 'Gary Sinise', born: 1955 }
+  ])
+document_relations_2: |-
+  client.index('movies').updateSettings({
+    foreignKeys: [
+      {
+        fieldName: 'actors',
+        foreignIndexUid: 'actors'
+      }
+    ]
+  })
+document_relations_3: |-
+  client.index('movies').addDocuments([
+    { id: 1, title: 'Forrest Gump', actors: [1, 2, 3] },
+    { id: 2, title: 'Cast Away', actors: [1] }
+  ])
+document_relations_4: |-
+  client.index('movies').search('forrest')
+edit_documents_with_functions_1: |-
+  client.index('movies').updateDocumentsByFunction({
+    function: 'doc.title = doc.title.to_upper()'
+  })
+edit_documents_with_functions_2: |-
+  client.index('movies').updateDocumentsByFunction({
+    function: 'doc.status = "archived"',
+    filter: 'release_date < "2000-01-01"'
+  })
+edit_documents_with_functions_3: |-
+  client.index('products').updateDocumentsByFunction({
+    function: 'if context.discounted_ids.contains(doc.id) { doc.price = doc.price * 0.8 }',
+    context: {
+      discounted_ids: [1, 42, 99, 120]
+    },
+    filter: 'category = "electronics"'
+  })
+edit_documents_with_functions_4: |-
+  client.index('movies').updateDocumentsByFunction({
+    function: 'doc.title_upper = doc.title.to_upper()'
+  })
+edit_documents_with_functions_5: |-
+  client.index('users').updateDocumentsByFunction({
+    function: 'doc.remove("temporary_field")'
+  })
+edit_documents_with_functions_6: |-
+  client.index('contacts').updateDocumentsByFunction({
+    function: 'doc.full_name = `${doc.first_name} ${doc.last_name}`'
+  })
+edit_documents_with_functions_7: |-
+  client.index('products').updateDocumentsByFunction({
+    function: 'if doc.stock == 0 { doc.availability = "out_of_stock" } else { doc.availability = "in_stock" }'
+  })
+edit_documents_with_functions_8: |-
+  client.index('articles').updateDocumentsByFunction({
+    function: 'doc.tags = context.tags',
+    context: {
+      tags: ['featured', '2026']
+    },
+    filter: 'category = "blog"'
+  })
+facet_search_exhaustive_1: |-
+  client.index('books').searchForFacetValues({
+    facetName: 'genres',
+    facetQuery: 'c',
+    exhaustiveFacetCount: true
+  })
+federated_search_add_documents_1: |-
+  const profiles = require('./crm-profiles.json')
+  client.index('profiles').addDocuments(profiles)
+federated_search_distinct_1: |-
+  client.multiSearch({
+    federation: {
+      distinct: 'client_name'
+    },
+    queries: [
+      { indexUid: 'profiles', q: 'Nguyen' },
+      { indexUid: 'chats', q: 'Nguyen' },
+      { indexUid: 'tickets', q: 'Nguyen' }
+    ]
+  })
+federated_search_filterable_attributes_1: |-
+  client.index('profiles').updateFilterableAttributes(['client_name'])
+federated_search_multi_search_1: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'chats',
+        q: 'natasha'
+      },
+      {
+        indexUid: 'profiles',
+        q: 'natasha'
+      },
+      {
+        indexUid: 'tickets',
+        q: 'natasha'
+      }
+    ]
+  })
+federated_search_multi_search_weight_1: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'chats',
+        q: 'rotondo'
+      },
+      {
+        indexUid: 'profiles',
+        q: 'rotondo',
+        federationOptions: { weight: 1.2 }
+      },
+      {
+        indexUid: 'tickets',
+        q: 'rotondo'
+      }
+    ]
+  })
+filter_by_geo_bounding_box_1: |-
+  client.index('restaurants').search('', {
+    filter: '_geoBoundingBox([45.494181, 9.214024], [45.449484, 9.179175]) AND type = pizza'
+  })
+filter_by_geo_polygon_1: |-
+  client.index('restaurants').search('', {
+    filter: '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190])'
+  })
+filter_by_geo_polygon_2: |-
+  client.index('restaurants').search('', {
+    filter: '_geoPolygon([45.495, 9.175], [45.495, 9.205], [45.475, 9.215], [45.450, 9.195], [45.460, 9.165])'
+  })
+filter_by_geo_polygon_3: |-
+  client.index('restaurants').search('', {
+    filter: '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND type = pizza'
+  })
+filter_by_geo_polygon_4: |-
+  client.index('restaurants').search('', {
+    filter: '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND _geoRadius(45.472735, 9.184019, 1000)'
+  })
+generate_user_context_1: |-
+  client.index('products').search('running shoes', {
+    personalize: {
+      userContext: 'Prefers lightweight trail running shoes from Salomon or Hoka, mid-range budget, runs 30 miles per week.'
+    }
+  })
+geosearch_guide_filter_settings_2: |-
+  client.index('neighborhoods').updateFilterableAttributes(['_geojson'])
+get_documents_post_with_filter_1: |-
+  client.index('movies').getDocuments({
+    filter: 'genres = Action AND rating > 8'
+  })
+good_practices_settings_1: |-
+  client.index('movies').updateSettings({
+    searchableAttributes: ['title', 'overview'],
+    filterableAttributes: ['genre', 'release_year'],
+    sortableAttributes: ['release_year', 'rating']
+  })
+handle_large_facet_cardinality_1: |-
+  client.index('products').updateFaceting({
+    maxValuesPerFacet: 200
+  })
+handle_large_facet_cardinality_2: |-
+  client.index('products').searchForFacetValues({
+    facetName: 'brand',
+    facetQuery: 'ni'
+  })
+handle_large_facet_cardinality_3: |-
+  client.index('products').searchForFacetValues({
+    facetName: 'brand',
+    facetQuery: 'ni',
+    q: 'running shoes'
+  })
+handle_large_facet_cardinality_4: |-
+  client.index('products').searchForFacetValues({
+    facetName: 'brand',
+    facetQuery: 'ni',
+    q: 'running shoes',
+    filter: 'price < 200'
+  })
+handle_large_facet_cardinality_5: |-
+  client.index('products').updateFaceting({
+    sortFacetValuesBy: {
+      brand: 'count'
+    }
+  })
+highlight_search_results_1: |-
+  client.index('movies').search('knight', {
+    attributesToHighlight: ['title', 'overview']
+  })
+highlight_search_results_2: |-
+  client.index('movies').search('knight', {
+    attributesToHighlight: ['*']
+  })
+highlight_search_results_3: |-
+  client.index('movies').search('knight', {
+    attributesToHighlight: ['title'],
+    highlightPreTag: '<strong class="highlight">',
+    highlightPostTag: '</strong>'
+  })
+highlight_search_results_4: |-
+  client.index('movies').search('battle', {
+    attributesToCrop: ['overview'],
+    cropLength: 20
+  })
+highlight_search_results_5: |-
+  client.index('movies').search('mystery', {
+    attributesToCrop: ['overview:40', 'tagline:10']
+  })
+highlight_search_results_6: |-
+  client.index('movies').search('mystery', {
+    attributesToCrop: ['overview'],
+    cropMarker: ' [...]'
+  })
+highlight_search_results_7: |-
+  client.index('movies').search('space adventure', {
+    attributesToHighlight: ['title', 'overview'],
+    attributesToCrop: ['overview'],
+    cropLength: 25,
+    highlightPreTag: '<mark>',
+    highlightPostTag: '</mark>',
+    cropMarker: '...'
+  })
+huggingface_gpu_embedders_1: |-
+  client.index('INDEX_NAME').updateEmbedders({
+    default: {
+      source: 'huggingFace'
+    }
+  })
+image_search_multimodal_search_image_1: |-
+  client.index('INDEX_NAME').search(null, {
+    media: {
+      image: {
+        mime: 'image/jpeg',
+        data: '<BASE64_ENCODED_IMAGE>'
+      }
+    },
+    hybrid: {
+      embedder: 'MULTIMODAL_EMBEDDER_NAME'
+    }
+  })
+image_search_multimodal_search_text_1: |-
+  client.index('INDEX_NAME').search('a mountain sunset with snow', {
+    hybrid: {
+      embedder: 'MULTIMODAL_EMBEDDER_NAME'
+    }
+  })
+image_search_multimodal_settings_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      MULTIMODAL_EMBEDDER_NAME: {
+        source: 'rest',
+        url: 'https://api.voyageai.com/v1/multimodalembeddings',
+        apiKey: 'VOYAGE_API_KEY',
+        dimensions: 1024,
+        indexingFragments: {
+          TEXTUAL_FRAGMENT_NAME: {
+            value: {
+              content: [
+                {
+                  type: 'text',
+                  text: 'A document named {{doc.title}} described as {{doc.description}}'
+                }
+              ]
+            }
+          },
+          IMAGE_FRAGMENT_NAME: {
+            value: {
+              content: [
+                {
+                  type: 'image_url',
+                  image_url: '{{doc.poster_url}}'
+                }
+              ]
+            }
+          }
+        },
+        searchFragments: {
+          USER_TEXT_FRAGMENT: {
+            value: {
+              content: [
+                {
+                  type: 'text',
+                  text: '{{q}}'
+                }
+              ]
+            }
+          },
+          USER_SUBMITTED_IMAGE_FRAGMENT: {
+            value: {
+              content: [
+                {
+                  type: 'image_base64',
+                  image_base64: 'data:{{media.image.mime}};base64,{{media.image.data}}'
+                }
+              ]
+            }
+          }
+        },
+        request: {
+          inputs: ['{{fragment}}', '{{..}}'],
+          model: 'voyage-multimodal-3'
+        },
+        response: {
+          data: [
+            { embedding: '{{embedding}}' },
+            '{{..}}'
+          ]
+        }
+      }
+    }
+  })
+image_search_user_embeddings_search_1: |-
+  client.index('INDEX_NAME').search(null, {
+    vector: VECTORIZED_QUERY,
+    hybrid: { embedder: 'EMBEDDER_NAME' }
+  })
+image_search_user_embeddings_search_q_1: |-
+  client.index('INDEX_NAME').search('QUERY', {
+    vector: VECTORIZED_QUERY,
+    hybrid: { embedder: 'EMBEDDER_NAME' }
+  })
+import_large_datasets_1: |-
+  client.index('products').updateSettings({
+    searchableAttributes: ['title', 'description'],
+    filterableAttributes: ['category', 'price'],
+    sortableAttributes: ['price', 'created_at']
+  })
+import_large_datasets_2: |-
+  const fs = require('fs')
+  const products = fs.readFileSync('./products.ndjson', 'utf-8')
+  client.index('products').addDocumentsFromString(products, 'application/x-ndjson')
+import_large_datasets_3: |-
+  client.tasks.getTasks({
+    indexUids: ['products'],
+    statuses: ['enqueued', 'processing']
+  })
+indexing_getting_started_search_1: |-
+  client.index('movies').search('wonder')
+indexing_performance_stats_1: |-
+  client.index('movies').getStats({ showInternalDatabaseSizes: true, sizeFormat: 'human' })
+jina_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      jina: {
+        source: 'rest',
+        apiKey: '<JINA_API_KEY>',
+        dimensions: 1024,
+        documentTemplate: "A product named '{{doc.name}}': {{doc.description}}",
+        url: 'https://api.jina.ai/v1/embeddings',
+        request: {
+          model: 'jina-embeddings-v5-text-small',
+          input: ['{{text}}', '{{..}}']
+        },
+        response: {
+          data: [
+            { embedding: '{{embedding}}' },
+            '{{..}}'
+          ]
+        }
+      }
+    }
+  })
+manage_api_keys_1: |-
+  client.createKey({
+    description: 'Search-only key for products index',
+    actions: ['search'],
+    indexes: ['products'],
+    expiresAt: new Date('2030-12-31T00:00:00Z')
+  })
+manage_api_keys_2: |-
+  client.createKey({
+    description: 'Documents admin for products and reviews',
+    actions: ['documents.add', 'documents.get', 'documents.delete'],
+    indexes: ['products', 'reviews'],
+    expiresAt: null
+  })
+manage_api_keys_3: |-
+  client.createKey({
+    description: 'Rotating search key - Q1 2030',
+    actions: ['search'],
+    indexes: ['*'],
+    expiresAt: new Date('2030-04-01T00:00:00Z')
+  })
+meilisearch_importer_1: |-
+  client.index('products').getStats()
+meilisearch_importer_2: |-
+  client.index('products').search('test')
+migration_filterable_sortable_settings_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    filterableAttributes: ['category', 'price', 'status', '_geo'],
+    sortableAttributes: ['price', 'created_at', '_geo']
+  })
+monitor_tasks_custom_metadata_1: |-
+  client.index('movies').addDocuments([
+    { id: 1, title: 'Movie One' },
+    { id: 2, title: 'Movie Two' }
+  ], { customMetadata: 'batch-2026-03-daily-update' })
+multilingual_dataset_guide_update_localized_attributes_1: |-
+  client.index('INDEX_NAME').updateLocalizedAttributes([
+    { attributePatterns: ['*_en'], locales: ['eng'] },
+    { attributePatterns: ['*_de'], locales: ['deu'] },
+    { attributePatterns: ['*_fr'], locales: ['fra'] }
+  ])
+multiple_embedders_1: |-
+  client.index('products').updateEmbedders({
+    text: {
+      source: 'openAi',
+      apiKey: 'OPEN_AI_API_KEY',
+      model: 'text-embedding-3-small'
+    },
+    image: {
+      source: 'rest',
+      url: 'https://api.voyageai.com/v1/multimodalembeddings',
+      apiKey: 'VOYAGE_API_KEY',
+      dimensions: 1024,
+      indexingFragments: {
+        poster: {
+          value: {
+            content: [
+              { type: 'image_url', image_url: '{{doc.poster_url}}' }
+            ]
+          }
+        }
+      },
+      searchFragments: {
+        image: {
+          value: {
+            content: [
+              { type: 'image_url', image_url: '{{media.image}}' }
+            ]
+          }
+        }
+      },
+      request: {
+        inputs: ['{{fragment}}', '{{..}}'],
+        model: 'voyage-multimodal-3'
+      },
+      response: {
+        data: [{ embedding: '{{embedding}}' }, '{{..}}']
+      }
+    }
+  })
+multiple_embedders_3: |-
+  client.index('products').search('comfortable running shoes', {
+    hybrid: {
+      embedder: 'text',
+      semanticRatio: 0.5
+    }
+  })
+performance_tuning_1: |-
+  client.index('products').updateSettings({
+    filterableAttributes: [
+      {
+        attributePatterns: ['category', 'brand'],
+        features: {
+          facetSearch: false,
+          filter: { equality: true, comparison: false }
+        }
+      },
+      {
+        attributePatterns: ['price'],
+        features: {
+          facetSearch: false,
+          filter: { equality: false, comparison: true }
+        }
+      }
+    ]
+  })
+performance_tuning_2: |-
+  client.index('products').updateTypoTolerance({
+    minWordSizeForTypos: {
+      oneTypo: 6,
+      twoTypos: 12
+    }
+  })
+performance_tuning_3: |-
+  client.index('products').updateTypoTolerance({
+    disableOnAttributes: ['sku', 'product_code']
+  })
+performance_tuning_4: |-
+  client.index('products').updateSearchCutoffMs(500)
+personalization_search_1: |-
+  client.index('INDEX_NAME').search('wireless keyboard', {
+    personalize: {
+      userContext: 'The user prefers compact mechanical keyboards from Keychron or Logitech, with a mid-range budget and quiet keys for remote work.'
+    }
+  })
+personalize_ecommerce_search_1: |-
+  client.index('products').search('headphones', {
+    personalize: {
+      userContext: 'Frequently buys electronics. Prefers Samsung, Sony. Budget-conscious shopper. Recently searched for wireless earbuds, portable speakers.'
+    }
+  })
+phrase_search_1: |-
+  client.index('movies').search('"star wars" "empire strikes"')
+placeholder_search_1: |-
+  client.index('movies').search('')
+placeholder_search_2: |-
+  client.index('movies').search('', {
+    filter: 'genres = Action',
+    sort: ['rating:desc']
+  })
+placeholder_search_3: |-
+  client.index('movies').search('', {
+    facets: ['genres', 'release_year']
+  })
+placeholder_search_4: |-
+  client.index('movies').search('', {
+    limit: 20,
+    offset: 40
+  })
+ranking_score_1: |-
+  client.index('movies').search('batman dark knight', {
+    showRankingScore: true
+  })
+ranking_score_2: |-
+  client.index('movies').search('batman dark knight', {
+    showRankingScore: true,
+    showRankingScoreDetails: true
+  })
+recommendations_1: |-
+  client.index('movies').updateEmbedders({
+    'movies-text': {
+      source: 'openAi',
+      apiKey: 'OPENAI_API_KEY',
+      model: 'text-embedding-3-small',
+      documentTemplate: 'A movie titled {{doc.title}} whose plot is: {{doc.overview}}'
+    }
+  })
+recommendations_2: |-
+  client.index('movies').search('batman', {
+    hybrid: {
+      semanticRatio: 0.5,
+      embedder: 'movies-text'
+    }
+  })
+recommendations_3: |-
+  client.index('movies').searchSimilarDocuments({
+    id: 192,
+    embedder: 'movies-text'
+  })
+render_template_guide_1: |-
+  client.renderTemplate({
+    template: {
+      kind: 'inlineDocumentTemplate',
+      inline: 'A movie called {{doc.title}} whose description starts with: {{doc.overview|truncatewords:10}}'
+    },
+    input: {
+      kind: 'indexDocument',
+      indexUid: 'movies',
+      id: '2'
+    }
+  })
+render_template_guide_2: |-
+  client.renderTemplate({
+    template: {
+      kind: 'documentTemplate',
+      indexUid: 'movies',
+      embedder: 'OpenAI'
+    },
+    input: {
+      kind: 'inlineDocument',
+      inline: {
+        id: 'some new docid',
+        title: 'My New Movie',
+        overview: 'A nice overview for my new movie'
+      }
+    }
+  })
+render_template_guide_3: |-
+  client.renderTemplate({
+    template: {
+      kind: 'inlineDocumentTemplate',
+      inline: 'A buggy template that refers to an unavailable field: {{doc.doesnotexist}}'
+    },
+    input: {
+      kind: 'indexDocument',
+      indexUid: 'movies',
+      id: '2'
+    }
+  })
+search_and_filter_together_1: |-
+  client.index('products').updateSettings({
+    filterableAttributes: ['category', 'brand', 'price'],
+    sortableAttributes: ['price']
+  })
+search_parameter_guide_vector_1: |-
+  client.index('INDEX_NAME').search(null, {
+    vector: [0, 1, 2],
+    hybrid: {
+      embedder: 'EMBEDDER_NAME'
+    }
+  })
+search_rules_guide_boost_1: |-
+  client.updateDynamicSearchRule('summer-sale', {
+    description: 'Boost the products on sale during the summer sale',
+    active: true,
+    conditions: {
+      time: {
+        start: '2026-06-01T00:00:00Z',
+        end: '2026-06-30T23:59:59Z'
+      }
+    },
+    actions: {
+      scale: [
+        {
+          indexUid: 'products',
+          filter: 'on_sale = true',
+          weight: 1.5
+        }
+      ]
+    }
+  })
+search_rules_guide_create_rule_1: |-
+  client.updateDynamicSearchRule('invoice-help', {
+    description: 'Promote billing help for invoice searches',
+    precedence: 0,
+    active: true,
+    conditions: {
+      query: {
+        words: 'invoice'
+      }
+    },
+    actions: {
+      pin: [
+        {
+          indexUid: 'support',
+          id: 'billing-workspace-overview',
+          position: 0
+        }
+      ]
+    }
+  })
+search_rules_guide_deboost_1: |-
+  client.updateDynamicSearchRule('out-of-stock-last', {
+    description: 'Show the out-of-stock products after the others',
+    active: true,
+    actions: {
+      scale: [
+        {
+          indexUid: 'products',
+          filter: 'stock = 0',
+          weight: 0.5
+        }
+      ]
+    }
+  })
+search_rules_guide_enable_1: |-
+  client.updateExperimentalFeatures({
+    dynamicSearchRules: true
+  })
+search_rules_guide_get_rule_1: |-
+  client.getDynamicSearchRule('invoice-help')
+search_rules_guide_hide_1: |-
+  client.updateDynamicSearchRule('hide-discontinued', {
+    description: 'Keep the discontinued products out of the results',
+    active: true,
+    actions: {
+      scale: [
+        {
+          indexUid: 'products',
+          filter: 'status = Discontinued',
+          weight: 0
+        }
+      ]
+    }
+  })
+search_rules_guide_list_1: |-
+  client.getDynamicSearchRules({
+    offset: 0,
+    limit: 20,
+    filter: {
+      query: 'summer',
+      active: true
+    }
+  })
+search_rules_guide_pause_1: |-
+  client.updateDynamicSearchRule('summer-sale', {
+    active: false
+  })
+search_rules_guide_pin_multiple_1: |-
+  client.updateDynamicSearchRule('coffee-top-picks', {
+    description: 'Show our two coffee picks first for coffee searches',
+    active: true,
+    conditions: {
+      query: {
+        words: 'coffee'
+      }
+    },
+    actions: {
+      pin: [
+        {
+          indexUid: 'products',
+          id: '5',
+          position: 0
+        },
+        {
+          indexUid: 'products',
+          id: '3',
+          position: 1
+        }
+      ]
+    }
+  })
+search_rules_guide_search_1: |-
+  client.index('support').search('invoice settings')
+search_with_different_filters_1: |-
+  client.multiSearch({
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'keyboard',
+        filter: 'category = electronics AND in_stock = true',
+        sort: ['price:asc'],
+        limit: 5
+      },
+      {
+        indexUid: 'articles',
+        q: 'keyboard',
+        filter: 'published_at > 1704067200',
+        limit: 3
+      },
+      {
+        indexUid: 'users',
+        q: 'keyboard',
+        limit: 3
+      }
+    ]
+  })
+search_with_different_filters_2: |-
+  client.multiSearch({
+    federation: {},
+    queries: [
+      {
+        indexUid: 'products',
+        q: 'keyboard',
+        filter: 'category = electronics'
+      },
+      {
+        indexUid: 'articles',
+        q: 'keyboard',
+        filter: 'published_at > 1704067200'
+      }
+    ]
+  })
+search_with_different_filters_3: |-
+  client.index('products').updateSettings({
+    filterableAttributes: ['category', 'price', 'in_stock'],
+    sortableAttributes: ['price']
+  })
+search_with_different_filters_4: |-
+  client.index('articles').updateSettings({
+    filterableAttributes: ['published_at', 'topic']
+  })
+search_with_snippets_1: |-
+  client.index('movies').search('american hero', {
+    attributesToHighlight: ['title', 'overview']
+  })
+search_with_snippets_2: |-
+  client.index('movies').search('american hero', {
+    attributesToHighlight: ['title', 'overview'],
+    highlightPreTag: '<mark>',
+    highlightPostTag: '</mark>'
+  })
+search_with_snippets_3: |-
+  client.index('movies').search('romance', {
+    attributesToCrop: ['overview'],
+    cropLength: 20
+  })
+search_with_snippets_4: |-
+  client.index('movies').search('adventure', {
+    attributesToCrop: ['overview:30', 'tagline:10']
+  })
+search_with_snippets_5: |-
+  client.index('movies').search('space adventure', {
+    attributesToHighlight: ['title', 'overview'],
+    attributesToCrop: ['overview'],
+    cropLength: 30,
+    highlightPreTag: '<mark>',
+    highlightPostTag: '</mark>'
+  })
+sharding_add_remote_1: |-
+  client.updateNetwork({
+    remotes: {
+      'ms-03': {
+        url: 'http://ms-03.example.com:7703',
+        searchApiKey: 'SEARCH_KEY_03',
+        writeApiKey: 'WRITE_KEY_03'
+      }
+    },
+    shards: {
+      'shard-a': { addRemotes: ['ms-03'] }
+    }
+  })
+sharding_remove_remote_1: |-
+  client.removeRemotesFromShard('shard-a', ['ms-03'])
+sharding_replication_shards_1: |-
+  client.updateNetwork({
+    shards: {
+      'shard-a': { remotes: ['ms-00', 'ms-01'] },
+      'shard-b': { remotes: ['ms-01', 'ms-02'] },
+      'shard-c': { remotes: ['ms-02', 'ms-00'] }
+    }
+  })
+sharding_search_by_shard_1: |-
+  client.index('movies').search('batman', {
+    filter: '_shard = "shard-a"'
+  })
+sharding_setup_network_1: |-
+  client.initializeNetwork({
+    self: 'ms-00',
+    remotes: {
+      'ms-00': {
+        url: 'http://ms-00.example.com:7700',
+        searchApiKey: 'SEARCH_KEY_00',
+        writeApiKey: 'WRITE_KEY_00'
+      },
+      'ms-01': {
+        url: 'http://ms-01.example.com:7701',
+        searchApiKey: 'SEARCH_KEY_01',
+        writeApiKey: 'WRITE_KEY_01'
+      },
+      'ms-02': {
+        url: 'http://ms-02.example.com:7702',
+        searchApiKey: 'SEARCH_KEY_02',
+        writeApiKey: 'WRITE_KEY_02'
+      }
+    },
+    shards: {
+      'shard-a': { remotes: ['ms-00'] },
+      'shard-b': { remotes: ['ms-01'] },
+      'shard-c': { remotes: ['ms-02'] }
+    }
+  })
+sharding_update_shards_1: |-
+  client.updateNetwork({
+    shards: {
+      'shard-a': { remotes: ['ms-00', 'ms-01', 'ms-03'] },
+      'shard-b': { remotes: ['ms-01', 'ms-02'] },
+      'shard-c': { remotes: ['ms-02', 'ms-03'] }
+    }
+  })
+sort_by_geo_point_1: |-
+  client.index('restaurants').search('', {
+    filter: '_geoRadius(45.472735, 9.184019, 5000)',
+    sort: ['_geoPoint(45.472735, 9.184019):asc']
+  })
+tenant_token_guide_search_no_sdk_1: |-
+  const client = new Meilisearch({ host: 'MEILISEARCH_URL', apiKey: 'TENANT_TOKEN' })
+  client.index('patient_medical_records').search()
+twelvelabs_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      marengo: {
+        source: 'rest',
+        url: 'https://api.twelvelabs.io/v1.3/embed-v2',
+        headers: {
+          'x-api-key': '<TWELVELABS_API_KEY>'
+        },
+        dimensions: 512,
+        indexingFragments: {
+          text: {
+            value: {
+              input_text: 'A product named {{doc.name}}: {{doc.description}}'
+            }
+          },
+          image: {
+            value: {
+              media_sources: [
+                { media_type: 'image', url: '{{doc.image_url}}' }
+              ]
+            }
+          }
+        },
+        searchFragments: {
+          text: {
+            value: {
+              input_text: '{{q}}'
+            }
+          },
+          image: {
+            value: {
+              media_sources: [
+                { media_type: 'image', base64_string: '{{media.image.data}}' }
+              ]
+            }
+          },
+          text_and_image: {
+            value: {
+              input_text: '{{media.composed.text}}',
+              media_sources: [
+                { media_type: 'image', base64_string: '{{media.composed.image}}' }
+              ]
+            }
+          }
+        },
+        request: {
+          input_type: 'multi_input',
+          model_name: 'marengo3.5',
+          multi_input: '{{fragment}}'
+        },
+        response: {
+          data: [
+            { embedding: '{{embedding}}' }
+          ]
+        }
+      }
+    }
+  })
+typo_tolerance_guide_5: |-
+  client.index('products').updateTypoTolerance({
+    disableOnNumbers: true
+  })
+update_chat_settings_1: |-
+  client.index('INDEX_NAME').updateChat({
+    description: 'An index of movies.',
+    documentTemplate: "A movie titled '{{doc.title}}' released in {{ doc.release_date }}",
+    documentTemplateMaxBytes: 400
+  })
+update_embedders_distribution_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      default: {
+        source: 'openAi',
+        model: 'text-embedding-3-small',
+        distribution: {
+          mean: 0.7,
+          sigma: 0.3
+        }
+      }
+    }
+  })
+update_experimental_features_1: |-
+  client.updateExperimentalFeatures({
+    metrics: true
+  })
+update_experimental_features_chat_completions_1: |-
+  client.updateExperimentalFeatures({
+    chatCompletions: true
+  })
+update_experimental_features_composite_embedders_1: |-
+  client.updateExperimentalFeatures({
+    compositeEmbedders: true
+  })
+update_experimental_features_contains_1: |-
+  client.updateExperimentalFeatures({
+    containsFilter: true
+  })
+update_experimental_features_edit_documents_by_function_1: |-
+  client.updateExperimentalFeatures({
+    editDocumentsByFunction: true
+  })
+update_experimental_features_foreign_keys_1: |-
+  client.updateExperimentalFeatures({
+    foreignKeys: true
+  })
+update_experimental_features_multimodal_1: |-
+  client.updateExperimentalFeatures({
+    multimodal: true
+  })
+update_experimental_features_network_1: |-
+  client.updateExperimentalFeatures({
+    network: true
+  })
+update_faceting_settings_max_values_per_facet_1: |-
+  client.index('books').updateFaceting({
+    maxValuesPerFacet: 20
+  })
+updating_guide_check_version_new_authorization_header: |-
+  client.getVersion()
+updating_guide_create_dump: |-
+  client.createDump()
+use_geojson_format_1: |-
+  client.index('neighborhoods').search('', {
+    filter: '_geoRadius(45.4700, 9.1880, 1000)'
+  })
+use_matching_strategy_1: |-
+  client.index('movies').search('batman dark knight', {
+    matchingStrategy: 'last'
+  })
+use_matching_strategy_2: |-
+  client.index('movies').search('batman dark knight', {
+    matchingStrategy: 'all'
+  })
+use_matching_strategy_3: |-
+  client.index('movies').search('the dark knight rises', {
+    matchingStrategy: 'frequency'
+  })
+user_provided_embeddings_settings_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      EMBEDDER_NAME: {
+        source: 'userProvided',
+        dimensions: MODEL_DIMENSIONS
+      }
+    }
+  })
+voyage_embedder_1: |-
+  client.index('INDEX_NAME').updateSettings({
+    embedders: {
+      voyage: {
+        source: 'rest',
+        apiKey: '<VOYAGE_API_KEY>',
+        documentTemplate: "A product named '{{doc.name}}': {{doc.description}}",
+        url: 'https://api.voyageai.com/v1/embeddings',
+        request: {
+          model: 'voyage-4-lite',
+          input: ['{{text}}', '{{..}}']
+        },
+        response: {
+          data: [
+            { embedding: '{{embedding}}' },
+            '{{..}}'
+          ]
+        }
+      }
+    }
+  })
