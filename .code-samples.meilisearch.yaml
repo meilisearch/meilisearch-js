@@ -384,10 +384,12 @@ update_filterable_attributes_1: |-
 reset_filterable_attributes_1: |-
   client.index('movies').resetFilterableAttributes()
 filtering_update_settings_1: |-
-  client.index('movies')
+  client.index('movie_ratings')
     .updateFilterableAttributes([
+      'genres',
       'director',
-      'genres'
+      'release_date',
+      'rating'
     ])
 faceted_search_update_settings_1: |-
   client.index('movie_ratings').updateFilterableAttributes(['genres', 'rating', 'language'])
@@ -946,7 +948,7 @@ cloudflare_embedder_1: |-
   })
 combine_filters_and_sort_1: |-
   client.index('movies').updateSettings({
-    filterableAttributes: ['genres', 'release_date'],
+    filterableAttributes: ['genres', 'release_date', 'rating'],
     sortableAttributes: ['rating', 'release_date']
   })
 combine_filters_and_sort_2: |-
