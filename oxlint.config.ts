@@ -74,12 +74,23 @@ export default defineConfig({
   },
 
   overrides: [
-    // TSDoc
+    // JSDoc
     {
       files: ["src/**/*.ts"],
-      jsPlugins: ["eslint-plugin-tsdoc"],
+      plugins: ["jsdoc"],
       rules: {
-        "tsdoc/syntax": "error",
+        "jsdoc/check-tag-names": [
+          "error",
+          {
+            definedTags: [
+              "defaultValue",
+              "experimental",
+              "remarks",
+              "typeParam",
+            ],
+          },
+        ],
+        "jsdoc/require-yields": "off",
       },
     },
 

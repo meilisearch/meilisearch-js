@@ -1,4 +1,7 @@
-import { MeilisearchTaskTimeOutError } from "./errors/index.js";
+import {
+  MeilisearchRequestError,
+  MeilisearchTaskTimeOutError,
+} from "./errors/index.js";
 import type {
   WaitOptions,
   TasksOrBatchesQuery,
@@ -12,7 +15,7 @@ import type {
   RecordAny,
 } from "./types/index.js";
 import type { HttpRequests } from "./http-requests.js";
-import { parseTaskDocuments, readStreamAsText } from "./utils.js";
+import { parseTaskDocuments, readStreamAsText, sleep } from "./utils.js";
 
 /**
  * Used to identify whether an error is a timeout error in
@@ -21,9 +24,54 @@ import { parseTaskDocuments, readStreamAsText } from "./utils.js";
 const TIMEOUT_ID = Symbol("<task timeout>");
 
 /**
+ * How many times a single task polling request is attempted before its
+ * transport error is rethrown.
+ */
+const POLL_REQUEST_ATTEMPTS = 3;
+
+/**
+ * Milliseconds multiplied by the attempt number to wait before retrying a
+ * failed polling request.
+ */
+const POLL_RETRY_DELAY = 100;
+
+/**
+ * Resolves after `delay` milliseconds, or rejects as soon as `signal` aborts.
+ *
+ * @remarks
+ *   The rejection carries the signal's reason as its `cause`, so a timeout that
+ *   expires while waiting between retries reaches the caller of
+ *   {@link TaskClient.waitForTask} exactly like one that expires during a
+ *   request, and is translated the same way.
+ */
+function sleepUntilAborted(delay: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abortError = (): Error =>
+      new Error("The task wait was aborted", { cause: signal?.reason });
+
+    if (signal?.aborted === true) {
+      reject(abortError());
+      return;
+    }
+
+    const toId = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delay);
+
+    const onAbort = (): void => {
+      clearTimeout(toId);
+      reject(abortError());
+    };
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
  * @returns A function which defines an extra function property on a
- *   {@link Promise}, which resolves to {@link EnqueuedTask}, which awaits it and
- *   resolves to a {@link Task}.
+ *   {@link Promise}, which resolves to {@link EnqueuedTask}, which awaits it
+ *   and resolves to a {@link Task}.
  */
 function getWaitTaskApplier(
   taskClient: TaskClient,
@@ -54,7 +102,7 @@ const getTaskUid = (taskUidOrEnqueuedTask: TaskUidOrEnqueuedTask): number =>
 /**
  * Class for handling tasks.
  *
- * @see {@link https://www.meilisearch.com/docs/reference/api/tasks}
+ * @see {@link https://www.meilisearch.com/docs/reference/api/async-task-management/list-tasks}
  */
 export class TaskClient {
   readonly #httpRequest: HttpRequests;
@@ -69,19 +117,19 @@ export class TaskClient {
     this.#applyWaitTask = getWaitTaskApplier(this);
   }
 
-  /** {@link https://www.meilisearch.com/docs/reference/api/tasks#get-one-task} */
+  /** {@link https://www.meilisearch.com/docs/reference/api/async-task-management/get-task} */
   async getTask(
     uid: number,
     // TODO: Need to do this for all other methods: https://github.com/meilisearch/meilisearch-js/issues/1476
     extraRequestInit?: ExtraRequestInit,
   ): Promise<Task> {
     return await this.#httpRequest.get({
-      path: `tasks/${uid}`,
+      path: `tasks/${encodeURIComponent(uid)}`,
       extraRequestInit,
     });
   }
 
-  /** {@link https://www.meilisearch.com/docs/reference/api/tasks#get-tasks} */
+  /** {@link https://www.meilisearch.com/docs/reference/api/async-task-management/list-tasks} */
   async getTasks(params?: TasksOrBatchesQuery): Promise<TasksResults> {
     return await this.#httpRequest.get({ path: "tasks", params });
   }
@@ -92,7 +140,7 @@ export class TaskClient {
     extraRequestInit?: ExtraRequestInit,
   ): Promise<D[]> {
     const stream = await this.#httpRequest.getStream({
-      path: `tasks/${uid}/documents`,
+      path: `tasks/${encodeURIComponent(uid)}/documents`,
       extraRequestInit,
     });
 
@@ -105,9 +153,13 @@ export class TaskClient {
    * with {@link TaskClient.getTask}.
    *
    * @remarks
-   * If an {@link EnqueuedTask} needs to be awaited instantly, it is recommended
-   * to instead use {@link EnqueuedTaskPromise.waitTask}, which is available on
-   * any method that returns an {@link EnqueuedTaskPromise}.
+   *   A failed polling request does not end the wait: it is retried a bounded
+   *   number of times, since the task itself is unaffected and its answer is
+   *   usually available on the next poll. The wait still never exceeds
+   *   {@link WaitOptions.timeout}. If an {@link EnqueuedTask} needs to be awaited
+   *   instantly, it is recommended to instead use
+   *   {@link EnqueuedTaskPromise.waitTask}, which is available on any method
+   *   that returns an {@link EnqueuedTaskPromise}.
    */
   async waitForTask(
     taskUidOrEnqueuedTask: TaskUidOrEnqueuedTask,
@@ -128,21 +180,52 @@ export class TaskClient {
 
     try {
       for (;;) {
-        const task = await this.getTask(taskUid, { signal: ac?.signal });
+        const task = await this.#getTaskOrRetry(taskUid, ac?.signal);
 
         if (task.status !== "enqueued" && task.status !== "processing") {
-          clearTimeout(toId);
           return task;
         }
 
         if (interval > 0) {
-          await new Promise((resolve) => setTimeout(resolve, interval));
+          await sleep(interval, ac?.signal);
         }
       }
     } catch (error) {
       throw Object.is((error as Error).cause, TIMEOUT_ID)
         ? new MeilisearchTaskTimeOutError(taskUid, timeout)
         : error;
+    } finally {
+      // also when `getTask` throws: a pending timer keeps the process alive
+      clearTimeout(toId);
+    }
+  }
+
+  /**
+   * Polls a task once, retrying transport failures.
+   *
+   * @remarks
+   *   Only {@link MeilisearchRequestError}s are retried, and never the abort
+   *   raised by {@link TaskClient.waitForTask} when its timeout expires: that
+   *   one has to reach the caller so it can be translated. Errors answered by
+   *   the server are definitive and are rethrown immediately. The delay between
+   *   attempts is abortable, so a timeout that expires while waiting for it
+   *   ends the wait instead of waiting the delay out.
+   */
+  async #getTaskOrRetry(uid: number, signal?: AbortSignal): Promise<Task> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.getTask(uid, { signal });
+      } catch (error) {
+        const isRetryable =
+          error instanceof MeilisearchRequestError &&
+          !Object.is((error as Error).cause, TIMEOUT_ID);
+
+        if (!isRetryable || attempt >= POLL_REQUEST_ATTEMPTS) {
+          throw error;
+        }
+
+        await sleepUntilAborted(POLL_RETRY_DELAY * attempt, signal);
+      }
     }
   }
 
@@ -150,12 +233,13 @@ export class TaskClient {
    * Lazily wait for multiple enqueued tasks to be processed.
    *
    * @remarks
-   * In this case {@link WaitOptions.timeout} is the maximum time to wait for any
-   * one task, not for all of the tasks to complete.
+   *   In this case {@link WaitOptions.timeout} is the maximum time to wait for
+   *   any one task, not for all of the tasks to complete.
    */
   async *waitForTasksIter(
     taskUidsOrEnqueuedTasks:
-      Iterable<TaskUidOrEnqueuedTask> | AsyncIterable<TaskUidOrEnqueuedTask>,
+      | Iterable<TaskUidOrEnqueuedTask>
+      | AsyncIterable<TaskUidOrEnqueuedTask>,
     options?: WaitOptions,
   ): AsyncGenerator<Task, void, undefined> {
     for await (const taskUidOrEnqueuedTask of taskUidsOrEnqueuedTasks) {
@@ -176,14 +260,14 @@ export class TaskClient {
     return tasks;
   }
 
-  /** {@link https://www.meilisearch.com/docs/reference/api/tasks#cancel-tasks} */
+  /** {@link https://www.meilisearch.com/docs/reference/api/async-task-management/cancel-tasks} */
   cancelTasks(params: DeleteOrCancelTasksQuery): EnqueuedTaskPromise {
     return this.#applyWaitTask(
       this.#httpRequest.post({ path: "tasks/cancel", params }),
     );
   }
 
-  /** {@link https://www.meilisearch.com/docs/reference/api/tasks#delete-tasks} */
+  /** {@link https://www.meilisearch.com/docs/reference/api/async-task-management/delete-tasks} */
   deleteTasks(params: DeleteOrCancelTasksQuery): EnqueuedTaskPromise {
     return this.#applyWaitTask(
       this.#httpRequest.delete({ path: "tasks", params }),

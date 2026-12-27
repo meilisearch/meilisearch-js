@@ -4,6 +4,7 @@
 // Definitions: https://github.com/meilisearch/meilisearch-js
 // TypeScript Version: ^5.8.2
 
+import type { InlineRule, SearchMetadata } from "./search-rules.js";
 import type { WaitOptions } from "./task-and-batch.js";
 
 // oxlint-disable-next-line no-explicit-any
@@ -49,7 +50,7 @@ export type Config = {
    * The base URL for reaching a meilisearch instance.
    *
    * @remarks
-   * Protocol and trailing slash can be omitted.
+   *   Protocol and trailing slash can be omitted.
    */
   host: string;
   /**
@@ -69,7 +70,7 @@ export type Config = {
    * Custom function that can be provided in place of {@link fetch}.
    *
    * @remarks
-   * API response errors will have to be handled manually with this as well.
+   *   API response errors will have to be handled manually with this as well.
    * @deprecated This will be removed in a future version. See
    *   {@link https://github.com/meilisearch/meilisearch-js/issues/1824 | issue}.
    */
@@ -97,9 +98,9 @@ export type MainRequestOptions = {
    * The body of the request.
    *
    * @remarks
-   * This only really supports string for now (any other type gets stringified)
-   * but it could support more in the future.
-   * {@link https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#body}
+   *   This only really supports string for now (any other type gets
+   *   stringified) but it could support more in the future.
+   *   {@link https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#body}
    */
   body?: string | boolean | number | object | null;
   /**
@@ -220,13 +221,10 @@ export type Personalize = {
  * Search request media binary data with explicit MIME
  *
  * @example
- *
- * ```typescript
- * const media: MediaBinary = {
- *   mime: "image/jpeg",
- *   data: "base64-encoded-data",
- * };
- * ```
+ *   const media: MediaBinary = {
+ *     mime: "image/jpeg",
+ *     data: "base64-encoded-data",
+ *   };
  */
 export type MediaBinary = {
   /** MIME type of the file */
@@ -236,7 +234,10 @@ export type MediaBinary = {
 };
 
 /** Search request media payload with named search fragments */
-export type MediaPayload = Record<string, Record<string, string | MediaBinary>>;
+export type MediaPayload = Record<
+  string,
+  string | Record<string, string | MediaBinary>
+>;
 
 // https://www.meilisearch.com/docs/reference/api/settings#localized-attributes
 export type Locale = string;
@@ -273,6 +274,13 @@ export type SearchParams = Query &
      * personalization feature enabled.
      */
     personalize?: Personalize;
+    /**
+     * Inline dynamic search rule applied only to this query
+     *
+     * @experimental
+     * @see {@link https://www.meilisearch.com/docs/reference/api/search/search-with-post}
+     */
+    inlineRule?: InlineRule | null;
   };
 
 // Search parameters for searches made with the GET method
@@ -307,10 +315,13 @@ export type FederationOptions = { weight: number; remote?: string };
 export type MultiSearchFederation = {
   limit?: number;
   offset?: number;
+  page?: number;
+  hitsPerPage?: number;
   facetsByIndex?: Record<string, string[]>;
   mergeFacets?: MergeFacets | null;
   showPerformanceDetails?: boolean;
   distinct?: string;
+  personalize?: Personalize;
 };
 
 export type MultiSearchQuery = SearchParams & { indexUid: string };
@@ -406,6 +417,15 @@ export type SearchResponse<
   facetsByIndex?: FacetsByIndex;
   queryVector?: number[];
   performanceDetails?: RecordAny;
+  /**
+   * Query and index metadata
+   *
+   * Present when the request sends `Meili-Include-Metadata: true`.
+   *
+   * @experimental
+   * @see {@link https://www.meilisearch.com/docs/reference/api/search/search-with-post}
+   */
+  metadata?: SearchMetadata;
 } & (undefined extends S
   ? Partial<FinitePagination & InfinitePagination>
   : true extends IsFinitePagination<NonNullable<S>>
@@ -478,7 +498,8 @@ export type SearchSimilarDocumentsParams = {
  */
 
 type Fields<T = RecordAny> =
-  Extract<keyof T, string>[] | Extract<keyof T, string>;
+  | Extract<keyof T, string>[]
+  | Extract<keyof T, string>;
 
 /** Options for task enqueue that apply to all document write operations. */
 export type TaskEnqueueOptions = {
@@ -508,7 +529,9 @@ export const ContentTypeEnum: Readonly<Record<string, ContentType>> = {
 };
 
 export type ContentType =
-  "text/csv" | "application/x-ndjson" | "application/json";
+  | "text/csv"
+  | "application/x-ndjson"
+  | "application/json";
 
 export type RawDocumentAdditionOptions = DocumentOptions & {
   csvDelimiter?: string;
@@ -558,7 +581,8 @@ export type GranularFilterableAttribute = {
 };
 
 export type FilterableAttributes =
-  (string | GranularFilterableAttribute)[] | null;
+  | (string | GranularFilterableAttribute)[]
+  | null;
 export type DistinctAttribute = string | null;
 export type SearchableAttributes = string[] | null;
 export type SortableAttributes = string[] | null;
@@ -620,25 +644,22 @@ export type UserProvidedEmbedder = {
  * Indexing or search fragments
  *
  * @example
- *
- * ```typescript
- * const fragments: EmbedderFragments = {
- *   textAndPoster: {
- *     value: {
- *       content: [
- *         {
- *           type: "text",
- *           text: "A movie titled {{doc.title}} whose description starts with {{doc.overview|truncatewords:20}}.",
- *         },
- *         {
- *           type: "image_url",
- *           image_url: "{{doc.poster}}",
- *         },
- *       ],
+ *   const fragments: EmbedderFragments = {
+ *     textAndPoster: {
+ *       value: {
+ *         content: [
+ *           {
+ *             type: "text",
+ *             text: "A movie titled {{doc.title}} whose description starts with {{doc.overview|truncatewords:20}}.",
+ *           },
+ *           {
+ *             type: "image_url",
+ *             image_url: "{{doc.poster}}",
+ *           },
+ *         ],
+ *       },
  *     },
- *   },
- * };
- * ```
+ *   };
  */
 export type EmbedderFragments = Record<string, { value: RecordAny }>;
 
@@ -687,10 +708,20 @@ export type Embedder =
 
 export type Embedders = Record<string, Embedder> | null;
 
-export type FacetOrder = "alpha" | "count";
+/**
+ * Embedder update: Meilisearch merges the given fields into the existing
+ * embedder, so every field is optional, including `source`.
+ */
+export type EmbedderPayload = Partial<NonNullable<Embedder>> | null;
+
+export type EmbeddersPayload = Record<string, EmbedderPayload> | null;
+
+/** @see {@link https://www.meilisearch.com/docs/reference/api/settings/update-faceting} */
+export type FacetOrder = "alpha" | "count" | "sampledCount";
 
 export type Faceting = {
   maxValuesPerFacet?: number | null;
+  /** Keys are facet attribute names, `"*"` is the fallback for all other facets */
   sortFacetValuesBy?: Record<string, FacetOrder> | null;
 };
 
@@ -715,6 +746,11 @@ export type ForeignKey = {
 export type ForeignKeys = ForeignKey[] | null;
 
 export type PrefixSearch = "indexingTime" | "disabled";
+
+/** Whether word positions are computed at indexing time */
+export type WordPositionSettings = {
+  enabled?: boolean | null;
+};
 
 export type Settings = {
   filterableAttributes?: FilterableAttributes;
@@ -747,6 +783,12 @@ export type Settings = {
    * Meilisearch 1.12.0 or later)
    */
   prefixSearch?: "indexingTime" | "disabled";
+  /** Whether word positions are computed at indexing time */
+  wordPosition?: WordPositionSettings;
+};
+
+export type SettingsPayload = Omit<Settings, "embedders"> & {
+  embedders?: EmbeddersPayload;
 };
 
 /*
@@ -761,24 +803,92 @@ export type Health = {
  *** STATS
  */
 
-export type IndexStats = {
-  numberOfDocuments: number;
-  indexSize: number;
-  usedIndexSize: number;
-  isIndexing: boolean;
-  fieldDistribution: FieldDistribution;
-  numberOfEmbeddedDocuments: number;
-  numberOfEmbeddings: number;
-  rawDocumentDbSize: number;
-  avgDocumentSize: number;
+/**
+ * Query parameters for instance and index stats
+ *
+ * @see {@link https://www.meilisearch.com/docs/reference/api/stats/get-stats-of-all-indexes}
+ * @see {@link https://www.meilisearch.com/docs/reference/api/indexes/get-stats-of-index}
+ */
+export type StatsQuery = {
+  /**
+   * Include {@link IndexStats.internalDatabaseSizes} on each index
+   *
+   * Database names can change between Meilisearch versions.
+   */
+  showInternalDatabaseSizes?: boolean;
+  /**
+   * Format of every size field in the response
+   *
+   * `"raw"` returns bytes as numbers. `"human"` returns strings with units,
+   * such as `"19.64 MiB"`.
+   *
+   * @defaultValue `raw`
+   */
+  sizeFormat?: "human" | "raw";
 };
 
-export type Stats = {
-  databaseSize: number;
-  usedDatabaseSize: number;
+type StatsQuerySizeFormat<Q> = Q extends StatsQuery
+  ? "sizeFormat" extends keyof Q
+    ? Q["sizeFormat"]
+    : undefined
+  : undefined;
+
+type StatsFieldSize<Q> = [StatsQuerySizeFormat<Q>] extends ["human"]
+  ? string
+  : [StatsQuerySizeFormat<Q>] extends ["raw" | undefined]
+    ? number
+    : string | number;
+
+/**
+ * Stats of one index
+ *
+ * @typeParam Q - Stats query whose `sizeFormat` selects the size field type
+ * @see {@link https://www.meilisearch.com/docs/reference/api/indexes/get-stats-of-index}
+ */
+export type IndexStats<Q extends StatsQuery | undefined = undefined> = {
+  /** Number of documents in the index */
+  numberOfDocuments: number;
+  /** Size of the index database */
+  indexSize: StatsFieldSize<Q>;
+  /** Size of the used pages of the index database */
+  usedIndexSize: StatsFieldSize<Q>;
+  /** Whether the index is currently indexing */
+  isIndexing: boolean;
+  /** Number of documents containing each field */
+  fieldDistribution: FieldDistribution;
+  /** Number of documents that contain embeddings */
+  numberOfEmbeddedDocuments: number;
+  /** Number of embeddings in the index */
+  numberOfEmbeddings: number;
+  /** Size of the documents database */
+  rawDocumentDbSize: StatsFieldSize<Q>;
+  /** Average size of a document in the documents database */
+  avgDocumentSize: StatsFieldSize<Q>;
+  /**
+   * On-disk size of each internal database
+   *
+   * Present when {@link StatsQuery.showInternalDatabaseSizes} is `true`. Keys
+   * can change between Meilisearch versions. Values use `sizeFormat`.
+   */
+  internalDatabaseSizes?: Record<string, StatsFieldSize<Q>>;
+};
+
+/**
+ * Stats of the instance and each index
+ *
+ * @typeParam Q - Stats query whose `sizeFormat` selects the size field type
+ * @see {@link https://www.meilisearch.com/docs/reference/api/stats/get-stats-of-all-indexes}
+ */
+export type Stats<Q extends StatsQuery | undefined = undefined> = {
+  /** Total disk space used by the database */
+  databaseSize: StatsFieldSize<Q>;
+  /** Actual size of the data in the database */
+  usedDatabaseSize: StatsFieldSize<Q>;
+  /** Date of the last update, in RFC 3339 */
   lastUpdate: string;
+  /** Stats for each index, keyed by index UID */
   indexes: {
-    [index: string]: IndexStats;
+    [index: string]: IndexStats<Q>;
   };
 };
 
@@ -795,7 +905,7 @@ export type ChatWorkspacesQuery = ResourceQuery & {};
 /** Paginated list of chat workspaces. */
 export type ChatWorkspacesResults = ResourceResults<ChatWorkspaceObject[]> & {};
 
-/** @see https://www.meilisearch.com/docs/reference/api/chats#settings-parameters */
+/** @see {@link https://www.meilisearch.com/docs/reference/api/chats/get-settings-of-a-chat-workspace} */
 export type ChatWorkspaceSettings = {
   source: "openAi" | "azureOpenAi" | "mistral" | "gemini" | "vLlm";
   orgId?: string;
@@ -806,7 +916,21 @@ export type ChatWorkspaceSettings = {
   apiKey: string;
   prompts: {
     system: string;
+    searchDescription?: string;
+    searchQParam?: string;
+    searchFilterParam?: string;
+    searchIndexUidParam?: string;
   };
+};
+
+/**
+ * Meilisearch merges the given fields, including each prompt, into the current
+ * settings.
+ */
+export type ChatWorkspaceSettingsPayload = Partial<
+  Omit<ChatWorkspaceSettings, "prompts">
+> & {
+  prompts?: Partial<ChatWorkspaceSettings["prompts"]>;
 };
 
 export type ChatCompletionRequest = {
@@ -816,6 +940,16 @@ export type ChatCompletionRequest = {
     content: string;
   }[];
   stream: boolean;
+  /** Tools the model may call, only functions are supported */
+  tools?: {
+    type: "function";
+    function: {
+      name: string;
+      description?: string;
+      parameters?: Record<string, unknown>;
+      strict?: boolean;
+    };
+  }[];
 };
 
 export type ChatSettings = {

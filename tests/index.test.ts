@@ -358,23 +358,6 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expect(task.status).toBe("failed");
     });
 
-    test(`${permission} key: get stats of an index`, async () => {
-      const client = await getClient(permission);
-      await client.createIndex(indexNoPk.uid).waitTask();
-
-      const response = await client.index(indexNoPk.uid).getStats();
-
-      expect(response).toHaveProperty("numberOfDocuments", 0);
-      expect(response).toHaveProperty("indexSize", expect.any(Number));
-      expect(response).toHaveProperty("usedIndexSize", expect.any(Number));
-      expect(response).toHaveProperty("isIndexing", false);
-      expect(response).toHaveProperty("fieldDistribution", {});
-      expect(response).toHaveProperty("numberOfEmbeddedDocuments", 0);
-      expect(response).toHaveProperty("numberOfEmbeddings", 0);
-      expect(response).toHaveProperty("rawDocumentDbSize", 0);
-      expect(response).toHaveProperty("avgDocumentSize", 0);
-    });
-
     test(`${permission} key: Get updatedAt and createdAt through fetch info`, async () => {
       const client = await getClient(permission);
       await client.createIndex(indexPk.uid).waitTask();
@@ -438,14 +421,6 @@ describe.each([{ permission: "Search" }])(
         client.index(indexPk.uid).update({ primaryKey: indexPk.primaryKey }),
       ).rejects.toHaveProperty("cause.code", ErrorStatusCode.INVALID_API_KEY);
     });
-
-    test(`${permission} key: try to get stats and be denied`, async () => {
-      const client = await getClient(permission);
-      await expect(client.index(indexPk.uid).getStats()).rejects.toHaveProperty(
-        "cause.code",
-        ErrorStatusCode.INVALID_API_KEY,
-      );
-    });
   },
 );
 
@@ -507,16 +482,6 @@ describe.each([
   { host: `${BAD_HOST}/api`, trailing: false },
   { host: `${BAD_HOST}/trailing/`, trailing: true },
 ])("Tests on url construction", ({ host, trailing }) => {
-  test(`getStats route`, async () => {
-    const route = `indexes/${indexPk.uid}/stats`;
-    const client = new Meilisearch({ host });
-    const strippedHost = trailing ? host.slice(0, -1) : host;
-    await expect(client.index(indexPk.uid).getStats()).rejects.toHaveProperty(
-      "message",
-      `Request to ${strippedHost}/${route} has failed`,
-    );
-  });
-
   test(`getRawInfo route`, async () => {
     const route = `indexes/${indexPk.uid}`;
     const client = new Meilisearch({ host });

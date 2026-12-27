@@ -8,6 +8,3 @@ onlyBuiltDependencies:
   - "@parcel/watcher"
   - esbuild
   - puppeteer
-
-ignoredBuiltDependencies:
-  - unrs-resolver

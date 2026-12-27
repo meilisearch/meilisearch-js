@@ -6,11 +6,14 @@ import {
   afterAll,
   beforeAll,
   vi,
+  expectTypeOf,
 } from "vitest";
 import { ErrorStatusCode, MatchingStrategies } from "../src/types/index.js";
 import type {
   FederatedMultiSearchParams,
   MultiSearchParams,
+  MultiSearchFederation,
+  SearchParams,
 } from "../src/types/index.js";
 import {
   clearAllIndexes,
@@ -254,6 +257,23 @@ describe.each([
     expect(Array.isArray(response2.hits)).toBe(true);
     expect(response2.hits.length).toEqual(2);
     expect(response2.hits[0].id).toEqual(1344);
+  });
+
+  test(`${permission} key: Multi index search with federation and pagination`, async () => {
+    const client = await getClient(permission);
+
+    const response = await client.multiSearch({
+      federation: { page: 1, hitsPerPage: 1 },
+      queries: [
+        { indexUid: index.uid, q: "456", attributesToSearchOn: ["id"] },
+        { indexUid: index.uid, q: "1344", attributesToSearchOn: ["id"] },
+      ],
+    });
+
+    expect(response.hits.length).toEqual(1);
+    expect(response).toHaveProperty("page", 1);
+    expect(response).toHaveProperty("hitsPerPage", 1);
+    expect(response).toHaveProperty("totalHits", 2);
   });
 
   test(`${permission} key: Multi index search with federation and remote`, async () => {
@@ -1579,7 +1599,146 @@ describe.each([
   });
 });
 
+const inlineRuleIndexUid = "inline_rule_preview";
+
+async function prepareInlineRuleIndex(): Promise<void> {
+  const client = await getClient("Master");
+  await client.updateExperimentalFeatures({ dynamicSearchRules: true });
+  await client.createIndex(inlineRuleIndexUid, { primaryKey: "id" }).waitTask();
+  await client
+    .index(inlineRuleIndexUid)
+    .updateSettings({
+      filterableAttributes: ["color", "category", "stock_intent", "hero"],
+    })
+    .waitTask();
+  await client
+    .index(inlineRuleIndexUid)
+    .addDocuments([
+      {
+        id: "1",
+        title: "super hero",
+        hero: "superman",
+        color: "blue",
+        category: "shirt",
+        stock_intent: "keep",
+      },
+      {
+        id: "2",
+        title: "super hero",
+        hero: "batman",
+        color: "yellow",
+        category: "pants",
+        stock_intent: "destock",
+      },
+    ])
+    .waitTask();
+}
+
+let inlineRuleIndexReady: Promise<void> | undefined;
+
+describe("index", () => {
+  describe("search", () => {
+    beforeAll(() => {
+      inlineRuleIndexReady ??= prepareInlineRuleIndex();
+      return inlineRuleIndexReady;
+    });
+
+    test("pins a document and returns condition outcomes", async () => {
+      const client = await getClient("Master");
+      const response = await client.index(inlineRuleIndexUid).search(
+        "super hero",
+        {
+          inlineRule: {
+            uid: "user-likes-batman",
+            conditions: { query: { words: "hero" } },
+            actions: { pin: [{ id: "2", position: 0 }] },
+          },
+        },
+        { headers: { "Meili-Include-Metadata": "true" } },
+      );
+
+      expect(response.hits[0]).toMatchObject({ id: "2" });
+      expect(response.metadata?.queryUid).toEqual(expect.any(String));
+      expect(response.metadata).toMatchObject({
+        indexUid: inlineRuleIndexUid,
+        primaryKey: "id",
+      });
+      expect(response.metadata?.inlineRuleConditionOutcomes).toEqual({
+        satisfiesActiveCondition: true,
+        satisfiesQueryWordsCondition: "satisfied",
+      });
+    });
+  });
+});
+
+describe("meilisearch", () => {
+  describe("multiSearch", () => {
+    beforeAll(() => {
+      inlineRuleIndexReady ??= prepareInlineRuleIndex();
+      return inlineRuleIndexReady;
+    });
+
+    test("returns condition outcomes in metadata", async () => {
+      const client = await getClient("Master");
+      const response = await client.multiSearch(
+        {
+          queries: [
+            {
+              indexUid: inlineRuleIndexUid,
+              q: "super hero",
+              filter: "color = blue AND category = shirt",
+            },
+            {
+              indexUid: inlineRuleIndexUid,
+              q: "super hero",
+              filter: "color = blue AND category = shirt",
+              inlineRule: {
+                uid: "special-sales",
+                conditions: {
+                  query: { words: "pants" },
+                  filter: {
+                    values: {
+                      color: "yellow",
+                      stock_intent: "destock",
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        { headers: { "Meili-Include-Metadata": "true" } },
+      );
+
+      expect(response.results[0].hits).toEqual(response.results[1].hits);
+      expect(
+        response.results[0].metadata?.inlineRuleConditionOutcomes,
+      ).toBeUndefined();
+      expect(response.results[1].metadata?.inlineRuleConditionOutcomes).toEqual(
+        {
+          satisfiesActiveCondition: true,
+          satisfiesQueryWordsCondition: { missingWord: { word: "pants" } },
+          satisfiesFilterCondition: {
+            unmetConstraintOnField: { field: "color" },
+          },
+        },
+      );
+    });
+  });
+});
+
 afterAll(async () => {
   await clearNetworkTopology();
   await clearAllIndexes(config);
+});
+
+test("search request types accept the documented shapes", () => {
+  expectTypeOf({
+    media: { image: "https://example.com/shoe.jpg" },
+  }).toExtend<SearchParams>();
+  expectTypeOf({
+    page: 1,
+    hitsPerPage: 10,
+    personalize: { userContext: "Likes running shoes" },
+  }).toExtend<MultiSearchFederation>();
 });

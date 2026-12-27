@@ -18,7 +18,7 @@ export default defineConfig({
     ],
     socialLinks: [
       { icon: "github", link: "https://github.com/meilisearch/meilisearch-js" },
-      { icon: "discord", link: "https://discord.gg/meilisearch" },
+      { icon: "discord", link: "https://discord.meilisearch.com" },
       { icon: "twitter", link: "https://twitter.com/meilisearch" },
     ],
   },

@@ -86,18 +86,22 @@ function parseResponseBody<T>(responseBody: string): T | undefined {
  * signal functionality, if there is one.
  *
  * @remarks
- * This could be a short few straight forward lines using {@link AbortSignal.any}
- * and {@link AbortSignal.timeout}, but these aren't yet widely supported enough,
- * nor polyfill -able, at the time of writing.
+ *   This could be a short few straight forward lines using
+ *   {@link AbortSignal.any} and {@link AbortSignal.timeout}, but these aren't yet
+ *   widely supported enough, nor polyfill -able, at the time of writing.
+ * @param detachCallerOnCompletion - Remove caller abort forwarding once the
+ *   request has fully settled. Returned streaming bodies can still be active.
  * @returns A new function which starts the timeout, which then returns another
  *   function that clears the timeout
  */
 function getTimeoutFn(
   requestInit: RequestInit,
   ms: number,
+  detachCallerOnCompletion = false,
 ): () => (() => void) | void {
   const { signal } = requestInit;
   const ac = new AbortController();
+  requestInit.signal = ac.signal;
 
   if (signal != null) {
     let acSignalFn: (() => void) | null = null;
@@ -123,6 +127,9 @@ function getTimeoutFn(
         clearTimeout(to);
 
         if (acSignalFn !== null) {
+          if (detachCallerOnCompletion) {
+            acSignalFn();
+          }
           ac.signal.removeEventListener("abort", acSignalFn);
         }
       };
@@ -135,8 +142,6 @@ function getTimeoutFn(
       };
     };
   }
-
-  requestInit.signal = ac.signal;
 
   return () => {
     const to = setTimeout(() => ac.abort(TIMEOUT_ID), ms);
@@ -211,6 +216,19 @@ export class HttpRequests {
     body,
     extraRequestInit,
   }: MainRequestOptions): { url: URL; init: RequestInit } {
+    // An empty, "." or ".." segment would resolve to another route
+    if (
+      path
+        .split("/")
+        .some(
+          (segment) => segment === "" || segment === "." || segment === "..",
+        )
+    ) {
+      throw new MeilisearchError(
+        `The request path "${path}" contains an empty, "." or ".." segment`,
+      );
+    }
+
     const url = new URL(path, this.#url);
     if (params !== undefined) {
       appendRecordToURLSearchParams(url.searchParams, params);
@@ -241,7 +259,7 @@ export class HttpRequests {
 
     const startTimeout =
       this.#requestTimeout !== undefined
-        ? getTimeoutFn(init, this.#requestTimeout)
+        ? getTimeoutFn(init, this.#requestTimeout, true)
         : null;
 
     const stopTimeout = startTimeout?.();

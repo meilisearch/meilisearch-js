@@ -1,5 +1,16 @@
-import { afterAll, expect, test, describe, beforeEach } from "vitest";
-import type { Embedders } from "../src/types/index.js";
+import {
+  afterAll,
+  expect,
+  expectTypeOf,
+  test,
+  describe,
+  beforeEach,
+} from "vitest";
+import type {
+  Embedder,
+  Embedders,
+  EmbeddersPayload,
+} from "../src/types/index.js";
 import {
   clearAllIndexes,
   config,
@@ -275,6 +286,36 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
       expect(response).toEqual(embedders);
     });
 
+    test(`${permission} key: Partially update an existing embedder`, async () => {
+      const client = await getClient(permission);
+      await client
+        .index(index.uid)
+        .updateEmbedders({ default: { source: "userProvided", dimensions: 3 } })
+        .waitTask();
+
+      // `source` is omitted: Meilisearch merges the fields into the existing embedder
+      const task = await client
+        .index(index.uid)
+        .updateEmbedders({ default: { binaryQuantized: true } })
+        .waitTask();
+      expect(task.status).toEqual("succeeded");
+
+      await client
+        .index(index.uid)
+        .updateSettings({ embedders: { default: { dimensions: 3 } } })
+        .waitTask();
+
+      const response = await client.index(index.uid).getEmbedders();
+      expect(response).toEqual({
+        default: {
+          source: "userProvided",
+          dimensions: 3,
+          binaryQuantized: true,
+        },
+      });
+      expectTypeOf(response).toEqualTypeOf<Embedders>();
+    });
+
     test(`${permission} key: Reset embedders`, async () => {
       const client = await getClient(permission);
       await client.index(index.uid).resetEmbedders().waitTask();
@@ -435,4 +476,16 @@ describe.each([
       `Request to ${strippedHost}/${route} has failed`,
     );
   });
+});
+
+test("embedder update payloads accept partial embedders, responses keep `source`", () => {
+  expectTypeOf({
+    default: { binaryQuantized: true },
+  }).toExtend<EmbeddersPayload>();
+  expectTypeOf({
+    default: { binaryQuantized: true },
+  }).not.toExtend<Embedders>();
+  expectTypeOf<NonNullable<Embedder>["source"]>().toEqualTypeOf<
+    "openAi" | "huggingFace" | "userProvided" | "rest" | "ollama" | "composite"
+  >();
 });

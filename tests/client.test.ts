@@ -11,7 +11,6 @@ import {
 import type {
   Health,
   Version,
-  Stats,
   IndexSwap,
   InitializeNetworkOptions,
   UpdateNetworkOptions,
@@ -510,6 +509,22 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         expect(task.status).toEqual("failed");
       });
 
+      test(`${permission} key: deleteIndexIfExists returns false when the index does not exist`, async () => {
+        const client = await getClient(permission);
+
+        expect(await client.deleteIndexIfExists(indexNoPk.uid)).toBe(false);
+      });
+
+      test(`${permission} key: deleteIndexIfExists returns true and deletes an existing index`, async () => {
+        const client = await getClient(permission);
+        await client.createIndex(indexNoPk.uid).waitTask();
+
+        expect(await client.deleteIndexIfExists(indexNoPk.uid)).toBe(true);
+
+        const { results } = await client.getIndexes();
+        expect(results.map((index) => index.uid)).not.toContain(indexNoPk.uid);
+      });
+
       test(`${permission} key: fetch deleted index should fail`, async () => {
         const client = await getClient(permission);
         const index = client.index(indexPk.uid);
@@ -540,6 +555,20 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         expect(docIndex2.title).toEqual("index_1");
         expect(resolvedTask.type).toEqual("indexSwap");
         expect(resolvedTask.details?.swaps).toEqual(swaps);
+      });
+
+      test(`${permission} key: Swap two indexes without the rename field`, async () => {
+        const client = await getClient(permission);
+        await client.createIndex(index.uid).waitTask();
+        await client.createIndex(index2.uid).waitTask();
+
+        const swaps: IndexSwap[] = [{ indexes: [index.uid, index2.uid] }];
+
+        const resolvedTask = await client.swapIndexes(swaps).waitTask();
+        expect(resolvedTask.status).toEqual("succeeded");
+        expect(resolvedTask.details?.swaps).toEqual([
+          { ...swaps[0], rename: false },
+        ]);
       });
 
       test(`${permission} key: Swap two indexes with one that does not exist`, async () => {
@@ -635,21 +664,6 @@ describe.each([{ permission: "Master" }, { permission: "Admin" }])(
         expect(response).toHaveProperty("commitDate", expect.any(String));
         expect(response).toHaveProperty("pkgVersion", expect.any(String));
       });
-
-      test(`${permission} key: get /stats information`, async () => {
-        const client = await getClient(permission);
-        await client.createIndex(indexNoPk.uid).waitTask();
-
-        const response: Stats = await client.getStats();
-        const indexStats = response.indexes[indexNoPk.uid];
-
-        expect(response).toHaveProperty("databaseSize", expect.any(Number));
-        expect(response).toHaveProperty("usedDatabaseSize", expect.any(Number));
-        expect(response).toHaveProperty("lastUpdate");
-        expect(response).toHaveProperty("indexes", expect.any(Object));
-        expect(indexStats).toHaveProperty("indexSize", expect.any(Number));
-        expect(indexStats).toHaveProperty("usedIndexSize", expect.any(Number));
-      });
     });
   },
 );
@@ -718,14 +732,6 @@ describe.each([{ permission: "Search" }])(
       test(`${permission} key: try to get version and be denied`, async () => {
         const client = await getClient(permission);
         await expect(client.getVersion()).rejects.toHaveProperty(
-          "cause.code",
-          ErrorStatusCode.INVALID_API_KEY,
-        );
-      });
-
-      test(`${permission} key: try to get /stats information and be denied`, async () => {
-        const client = await getClient(permission);
-        await expect(client.getStats()).rejects.toHaveProperty(
           "cause.code",
           ErrorStatusCode.INVALID_API_KEY,
         );
@@ -808,14 +814,6 @@ describe.each([{ permission: "No" }])(
           ErrorStatusCode.MISSING_AUTHORIZATION_HEADER,
         );
       });
-
-      test(`${permission} key: try to get /stats information and be denied`, async () => {
-        const client = await getClient(permission);
-        await expect(client.getStats()).rejects.toHaveProperty(
-          "cause.code",
-          ErrorStatusCode.MISSING_AUTHORIZATION_HEADER,
-        );
-      });
     });
   },
 );
@@ -890,16 +888,6 @@ describe.each([
     const client = new Meilisearch({ host });
     const strippedHost = trailing ? host.slice(0, -1) : host;
     await expect(client.health()).rejects.toHaveProperty(
-      "message",
-      `Request to ${strippedHost}/${route} has failed`,
-    );
-  });
-
-  test(`stats route`, async () => {
-    const route = `stats`;
-    const client = new Meilisearch({ host });
-    const strippedHost = trailing ? host.slice(0, -1) : host;
-    await expect(client.getStats()).rejects.toHaveProperty(
       "message",
       `Request to ${strippedHost}/${route} has failed`,
     );

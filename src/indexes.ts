@@ -15,10 +15,12 @@ import type {
   IndexObject,
   IndexOptions,
   IndexStats,
+  StatsQuery,
   DocumentsQuery,
   DocumentQuery,
   DocumentOptions,
   Settings,
+  SettingsPayload,
   Synonyms,
   StopWords,
   RankingRules,
@@ -42,6 +44,7 @@ import type {
   Dictionary,
   ProximityPrecision,
   Embedders,
+  EmbeddersPayload,
   SearchCutoffMs,
   SearchSimilarDocumentsParams,
   LocalizedAttributes,
@@ -51,6 +54,7 @@ import type {
   TaskEnqueueOptions,
   ExtraRequestInit,
   PrefixSearch,
+  WordPositionSettings,
   RecordAny,
   EnqueuedTaskPromise,
   ChatSettings,
@@ -104,6 +108,11 @@ export class Index<T extends RecordAny = RecordAny> {
     );
   }
 
+  /** UID of the index, encoded to be used as a URL path segment. */
+  get #encodedUid(): string {
+    return encodeURIComponent(this.uid);
+  }
+
   ///
   /// SEARCH
   ///
@@ -122,7 +131,7 @@ export class Index<T extends RecordAny = RecordAny> {
     extraRequestInit?: ExtraRequestInit,
   ): Promise<SearchResponse<D, S>> {
     return await this.httpRequest.post<SearchResponse<D, S>>({
-      path: `indexes/${this.uid}/search`,
+      path: `indexes/${this.#encodedUid}/search`,
       body: { q: query, ...options },
       extraRequestInit,
     });
@@ -154,9 +163,14 @@ export class Index<T extends RecordAny = RecordAny> {
       else return undefined;
     };
 
+    // GET expects `hybridEmbedder` / `hybridSemanticRatio`, not a `hybrid`
+    // object. Only write those params when `hybrid` is present, so an absent
+    // object does not wipe flat query params passed directly.
+    const { hybrid, ...restOptions } = options ?? {};
+
     const getParams: SearchRequestGET = {
       q: query,
-      ...options,
+      ...restOptions,
       filter: parseFilter(options?.filter),
       sort: options?.sort?.join(","),
       facets: options?.facets?.join(","),
@@ -165,10 +179,18 @@ export class Index<T extends RecordAny = RecordAny> {
       attributesToHighlight: options?.attributesToHighlight?.join(","),
       vector: options?.vector?.join(","),
       attributesToSearchOn: options?.attributesToSearchOn?.join(","),
+      ...(hybrid != null
+        ? {
+            hybridEmbedder: hybrid.embedder,
+            ...(hybrid.semanticRatio != null
+              ? { hybridSemanticRatio: hybrid.semanticRatio }
+              : {}),
+          }
+        : {}),
     };
 
     return await this.httpRequest.get<SearchResponse<D, S>>({
-      path: `indexes/${this.uid}/search`,
+      path: `indexes/${this.#encodedUid}/search`,
       params: getParams,
       extraRequestInit,
     });
@@ -186,7 +208,7 @@ export class Index<T extends RecordAny = RecordAny> {
     extraRequestInit?: ExtraRequestInit,
   ): Promise<SearchForFacetValuesResponse> {
     return await this.httpRequest.post<SearchForFacetValuesResponse>({
-      path: `indexes/${this.uid}/facet-search`,
+      path: `indexes/${this.#encodedUid}/facet-search`,
       body: params,
       extraRequestInit,
     });
@@ -203,7 +225,7 @@ export class Index<T extends RecordAny = RecordAny> {
     S extends SearchParams = SearchParams,
   >(params: SearchSimilarDocumentsParams): Promise<SearchResponse<D, S>> {
     return await this.httpRequest.post<SearchResponse<D, S>>({
-      path: `indexes/${this.uid}/similar`,
+      path: `indexes/${this.#encodedUid}/similar`,
       body: params,
     });
   }
@@ -219,7 +241,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getRawInfo(): Promise<IndexObject> {
     const res = await this.httpRequest.get<IndexObject>({
-      path: `indexes/${this.uid}`,
+      path: `indexes/${this.#encodedUid}`,
     });
     this.primaryKey = res.primaryKey;
     this.updatedAt = new Date(res.updatedAt);
@@ -278,7 +300,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   update(data?: IndexOptions): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}`,
+      path: `indexes/${this.#encodedUid}`,
       body: data,
     });
   }
@@ -290,7 +312,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   delete(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}`,
+      path: `indexes/${this.#encodedUid}`,
     });
   }
 
@@ -301,11 +323,21 @@ export class Index<T extends RecordAny = RecordAny> {
   /**
    * Get stats of an index
    *
-   * @returns Promise containing object with stats of the index
+   * Size fields are numbers of bytes by default. `sizeFormat: "human"` returns
+   * them as strings with units, such as `"19.64 MiB"`.
+   * `showInternalDatabaseSizes` adds each internal database's size.
+   *
+   * @typeParam Q - Stats query whose `sizeFormat` selects the size field type
+   * @param params - Internal database sizes and size formatting
+   * @returns Promise containing stats of the index
+   * @see {@link https://www.meilisearch.com/docs/reference/api/indexes/get-stats-of-index}
    */
-  async getStats(): Promise<IndexStats> {
-    return await this.httpRequest.get<IndexStats>({
-      path: `indexes/${this.uid}/stats`,
+  async getStats<const Q extends StatsQuery | undefined = undefined>(
+    params?: Q,
+  ): Promise<IndexStats<Q>> {
+    return await this.httpRequest.get<IndexStats<Q>>({
+      path: `indexes/${this.#encodedUid}/stats`,
+      params,
     });
   }
 
@@ -324,7 +356,7 @@ export class Index<T extends RecordAny = RecordAny> {
   async getDocuments<D extends RecordAny = T>(
     params?: DocumentsQuery<D>,
   ): Promise<ResourceResults<D[]>> {
-    const relativeBaseURL = `indexes/${this.uid}/documents`;
+    const relativeBaseURL = `indexes/${this.#encodedUid}/documents`;
     // Create a shallow copy so we can safely normalize parameters
     const normalizedParams = params ? { ...params } : undefined;
     // Omit empty sort arrays to avoid server-side validation errors
@@ -365,7 +397,7 @@ export class Index<T extends RecordAny = RecordAny> {
       : parameters?.fields;
 
     return await this.httpRequest.get<D>({
-      path: `indexes/${this.uid}/documents/${documentId}`,
+      path: `indexes/${this.#encodedUid}/documents/${encodeURIComponent(documentId)}`,
       params: { ...parameters, fields },
     });
   }
@@ -379,7 +411,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   addDocuments(documents: T[], options?: DocumentOptions): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.post({
-      path: `indexes/${this.uid}/documents`,
+      path: `indexes/${this.#encodedUid}/documents`,
       params: options,
       body: documents,
     });
@@ -401,7 +433,7 @@ export class Index<T extends RecordAny = RecordAny> {
     queryParams?: RawDocumentAdditionOptions,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.post({
-      path: `indexes/${this.uid}/documents`,
+      path: `indexes/${this.#encodedUid}/documents`,
       body: documents,
       params: queryParams,
       contentType,
@@ -409,12 +441,22 @@ export class Index<T extends RecordAny = RecordAny> {
   }
 
   /**
-   * Add or replace multiples documents to an index in batches
+   * Add or replace documents in an index in batches.
+   *
+   * @remarks
+   *   Pass the returned array to `Promise.all` to wait for all batches to be
+   *   enqueued. To wait for processing to finish, call `waitTask()` on each
+   *   batch promise.
+   * @example
+   *   const batches = index.addDocumentsInBatches(documents, 1000);
+   *   const tasks = await Promise.all(
+   *     batches.map((batch) => batch.waitTask()),
+   *   );
    *
    * @param documents - Array of Document objects to add/replace
    * @param batchSize - Size of the batch
    * @param options - Options on document addition
-   * @returns Promise containing array of enqueued task objects for each batch
+   * @returns An array with one {@link EnqueuedTaskPromise} per batch
    */
   addDocumentsInBatches(
     documents: T[],
@@ -445,19 +487,23 @@ export class Index<T extends RecordAny = RecordAny> {
     options?: DocumentOptions,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/documents`,
+      path: `indexes/${this.#encodedUid}/documents`,
       params: options,
       body: documents,
     });
   }
 
   /**
-   * Add or update multiples documents to an index in batches
+   * Add or update documents in an index in batches.
    *
+   * @remarks
+   *   Pass the returned array to `Promise.all` to wait for all batches to be
+   *   enqueued. To wait for processing to finish, call `waitTask()` on each
+   *   batch promise.
    * @param documents - Array of Document objects to add/update
    * @param batchSize - Size of the batch
    * @param options - Options on document update
-   * @returns Promise containing array of enqueued task objects for each batch
+   * @returns An array with one {@link EnqueuedTaskPromise} per batch
    */
   updateDocumentsInBatches(
     documents: Partial<T>[],
@@ -492,7 +538,7 @@ export class Index<T extends RecordAny = RecordAny> {
     queryParams?: RawDocumentAdditionOptions,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/documents`,
+      path: `indexes/${this.#encodedUid}/documents`,
       body: documents,
       params: queryParams,
       contentType,
@@ -511,7 +557,7 @@ export class Index<T extends RecordAny = RecordAny> {
     options?: TaskEnqueueOptions,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/documents/${documentId}`,
+      path: `indexes/${this.#encodedUid}/documents/${encodeURIComponent(documentId)}`,
       params: options,
     });
   }
@@ -522,7 +568,7 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param params - Params value can be:
    *
    *   - DocumentsDeletionQuery: An object containing the parameters to customize
-   *       your document deletion. Only available in Meilisearch v1.2 and newer
+   *     your document deletion. Only available in Meilisearch v1.2 and newer
    *   - DocumentsIds: An array of document ids to delete
    *
    * @returns Promise containing an EnqueuedTask
@@ -539,7 +585,7 @@ export class Index<T extends RecordAny = RecordAny> {
       : "documents/delete-batch";
 
     return this.#httpRequestsWithTask.post({
-      path: `indexes/${this.uid}/${endpoint}`,
+      path: `indexes/${this.#encodedUid}/${endpoint}`,
       body: params,
       params: options,
     });
@@ -552,7 +598,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   deleteAllDocuments(options?: TaskEnqueueOptions): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/documents`,
+      path: `indexes/${this.#encodedUid}/documents`,
       params: options,
     });
   }
@@ -564,7 +610,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   compact(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.post({
-      path: `indexes/${this.uid}/compact`,
+      path: `indexes/${this.#encodedUid}/compact`,
     });
   }
 
@@ -585,7 +631,7 @@ export class Index<T extends RecordAny = RecordAny> {
     taskOptions?: TaskEnqueueOptions,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.post({
-      path: `indexes/${this.uid}/documents/edit`,
+      path: `indexes/${this.#encodedUid}/documents/edit`,
       body: options,
       params: taskOptions,
     });
@@ -602,7 +648,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSettings(): Promise<Settings> {
     return await this.httpRequest.get<Settings>({
-      path: `indexes/${this.uid}/settings`,
+      path: `indexes/${this.#encodedUid}/settings`,
     });
   }
 
@@ -612,9 +658,9 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param settings - Object containing parameters with their updated values
    * @returns Promise containing an EnqueuedTask
    */
-  updateSettings(settings: Settings): EnqueuedTaskPromise {
+  updateSettings(settings: SettingsPayload): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings`,
+      path: `indexes/${this.#encodedUid}/settings`,
       body: settings,
     });
   }
@@ -626,7 +672,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSettings(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings`,
+      path: `indexes/${this.#encodedUid}/settings`,
     });
   }
 
@@ -641,7 +687,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getPagination(): Promise<PaginationSettings> {
     return await this.httpRequest.get<PaginationSettings>({
-      path: `indexes/${this.uid}/settings/pagination`,
+      path: `indexes/${this.#encodedUid}/settings/pagination`,
     });
   }
 
@@ -653,7 +699,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updatePagination(pagination: PaginationSettings): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings/pagination`,
+      path: `indexes/${this.#encodedUid}/settings/pagination`,
       body: pagination,
     });
   }
@@ -665,7 +711,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetPagination(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/pagination`,
+      path: `indexes/${this.#encodedUid}/settings/pagination`,
     });
   }
 
@@ -680,7 +726,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSynonyms(): Promise<Record<string, string[]>> {
     return await this.httpRequest.get<Record<string, string[]>>({
-      path: `indexes/${this.uid}/settings/synonyms`,
+      path: `indexes/${this.#encodedUid}/settings/synonyms`,
     });
   }
 
@@ -692,7 +738,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateSynonyms(synonyms: Synonyms): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/synonyms`,
+      path: `indexes/${this.#encodedUid}/settings/synonyms`,
       body: synonyms,
     });
   }
@@ -704,7 +750,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSynonyms(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/synonyms`,
+      path: `indexes/${this.#encodedUid}/settings/synonyms`,
     });
   }
 
@@ -719,7 +765,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getStopWords(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/stop-words`,
+      path: `indexes/${this.#encodedUid}/settings/stop-words`,
     });
   }
 
@@ -731,7 +777,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateStopWords(stopWords: StopWords): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/stop-words`,
+      path: `indexes/${this.#encodedUid}/settings/stop-words`,
       body: stopWords,
     });
   }
@@ -743,7 +789,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetStopWords(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/stop-words`,
+      path: `indexes/${this.#encodedUid}/settings/stop-words`,
     });
   }
 
@@ -758,7 +804,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getRankingRules(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/ranking-rules`,
+      path: `indexes/${this.#encodedUid}/settings/ranking-rules`,
     });
   }
 
@@ -771,7 +817,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateRankingRules(rankingRules: RankingRules): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/ranking-rules`,
+      path: `indexes/${this.#encodedUid}/settings/ranking-rules`,
       body: rankingRules,
     });
   }
@@ -783,7 +829,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetRankingRules(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/ranking-rules`,
+      path: `indexes/${this.#encodedUid}/settings/ranking-rules`,
     });
   }
 
@@ -798,7 +844,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getDistinctAttribute(): Promise<DistinctAttribute> {
     return await this.httpRequest.get<DistinctAttribute>({
-      path: `indexes/${this.uid}/settings/distinct-attribute`,
+      path: `indexes/${this.#encodedUid}/settings/distinct-attribute`,
     });
   }
 
@@ -812,7 +858,7 @@ export class Index<T extends RecordAny = RecordAny> {
     distinctAttribute: DistinctAttribute,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/distinct-attribute`,
+      path: `indexes/${this.#encodedUid}/settings/distinct-attribute`,
       body: distinctAttribute,
     });
   }
@@ -824,7 +870,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetDistinctAttribute(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/distinct-attribute`,
+      path: `indexes/${this.#encodedUid}/settings/distinct-attribute`,
     });
   }
 
@@ -839,7 +885,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getFilterableAttributes(): Promise<FilterableAttributes> {
     return await this.httpRequest.get<FilterableAttributes>({
-      path: `indexes/${this.uid}/settings/filterable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/filterable-attributes`,
     });
   }
 
@@ -854,7 +900,7 @@ export class Index<T extends RecordAny = RecordAny> {
     filterableAttributes: FilterableAttributes,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/filterable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/filterable-attributes`,
       body: filterableAttributes,
     });
   }
@@ -866,7 +912,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetFilterableAttributes(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/filterable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/filterable-attributes`,
     });
   }
 
@@ -881,7 +927,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSortableAttributes(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/sortable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/sortable-attributes`,
     });
   }
 
@@ -896,7 +942,7 @@ export class Index<T extends RecordAny = RecordAny> {
     sortableAttributes: SortableAttributes,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/sortable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/sortable-attributes`,
       body: sortableAttributes,
     });
   }
@@ -908,7 +954,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSortableAttributes(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/sortable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/sortable-attributes`,
     });
   }
 
@@ -923,7 +969,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSearchableAttributes(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/searchable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/searchable-attributes`,
     });
   }
 
@@ -938,7 +984,7 @@ export class Index<T extends RecordAny = RecordAny> {
     searchableAttributes: SearchableAttributes,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/searchable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/searchable-attributes`,
       body: searchableAttributes,
     });
   }
@@ -950,7 +996,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSearchableAttributes(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/searchable-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/searchable-attributes`,
     });
   }
 
@@ -965,7 +1011,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getDisplayedAttributes(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/displayed-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/displayed-attributes`,
     });
   }
 
@@ -980,7 +1026,7 @@ export class Index<T extends RecordAny = RecordAny> {
     displayedAttributes: DisplayedAttributes,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/displayed-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/displayed-attributes`,
       body: displayedAttributes,
     });
   }
@@ -992,7 +1038,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetDisplayedAttributes(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/displayed-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/displayed-attributes`,
     });
   }
 
@@ -1007,7 +1053,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getTypoTolerance(): Promise<TypoTolerance> {
     return await this.httpRequest.get<TypoTolerance>({
-      path: `indexes/${this.uid}/settings/typo-tolerance`,
+      path: `indexes/${this.#encodedUid}/settings/typo-tolerance`,
     });
   }
 
@@ -1020,7 +1066,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateTypoTolerance(typoTolerance: TypoTolerance): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings/typo-tolerance`,
+      path: `indexes/${this.#encodedUid}/settings/typo-tolerance`,
       body: typoTolerance,
     });
   }
@@ -1032,7 +1078,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetTypoTolerance(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/typo-tolerance`,
+      path: `indexes/${this.#encodedUid}/settings/typo-tolerance`,
     });
   }
 
@@ -1047,7 +1093,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getFaceting(): Promise<Faceting> {
     return await this.httpRequest.get<Faceting>({
-      path: `indexes/${this.uid}/settings/faceting`,
+      path: `indexes/${this.#encodedUid}/settings/faceting`,
     });
   }
 
@@ -1059,7 +1105,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateFaceting(faceting: Faceting): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings/faceting`,
+      path: `indexes/${this.#encodedUid}/settings/faceting`,
       body: faceting,
     });
   }
@@ -1071,7 +1117,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetFaceting(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/faceting`,
+      path: `indexes/${this.#encodedUid}/settings/faceting`,
     });
   }
 
@@ -1086,7 +1132,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSeparatorTokens(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/separator-tokens`,
     });
   }
 
@@ -1098,7 +1144,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateSeparatorTokens(separatorTokens: SeparatorTokens): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/separator-tokens`,
       body: separatorTokens,
     });
   }
@@ -1110,7 +1156,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSeparatorTokens(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/separator-tokens`,
     });
   }
 
@@ -1125,7 +1171,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getNonSeparatorTokens(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/non-separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/non-separator-tokens`,
     });
   }
 
@@ -1139,7 +1185,7 @@ export class Index<T extends RecordAny = RecordAny> {
     nonSeparatorTokens: NonSeparatorTokens,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/non-separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/non-separator-tokens`,
       body: nonSeparatorTokens,
     });
   }
@@ -1151,7 +1197,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetNonSeparatorTokens(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/non-separator-tokens`,
+      path: `indexes/${this.#encodedUid}/settings/non-separator-tokens`,
     });
   }
 
@@ -1166,7 +1212,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getDictionary(): Promise<string[]> {
     return await this.httpRequest.get<string[]>({
-      path: `indexes/${this.uid}/settings/dictionary`,
+      path: `indexes/${this.#encodedUid}/settings/dictionary`,
     });
   }
 
@@ -1178,7 +1224,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateDictionary(dictionary: Dictionary): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/dictionary`,
+      path: `indexes/${this.#encodedUid}/settings/dictionary`,
       body: dictionary,
     });
   }
@@ -1190,7 +1236,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetDictionary(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/dictionary`,
+      path: `indexes/${this.#encodedUid}/settings/dictionary`,
     });
   }
 
@@ -1205,7 +1251,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getProximityPrecision(): Promise<ProximityPrecision> {
     return await this.httpRequest.get<ProximityPrecision>({
-      path: `indexes/${this.uid}/settings/proximity-precision`,
+      path: `indexes/${this.#encodedUid}/settings/proximity-precision`,
     });
   }
 
@@ -1220,7 +1266,7 @@ export class Index<T extends RecordAny = RecordAny> {
     proximityPrecision: ProximityPrecision,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/proximity-precision`,
+      path: `indexes/${this.#encodedUid}/settings/proximity-precision`,
       body: proximityPrecision,
     });
   }
@@ -1232,7 +1278,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetProximityPrecision(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/proximity-precision`,
+      path: `indexes/${this.#encodedUid}/settings/proximity-precision`,
     });
   }
 
@@ -1247,7 +1293,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getEmbedders(): Promise<Embedders> {
     return await this.httpRequest.get<Embedders>({
-      path: `indexes/${this.uid}/settings/embedders`,
+      path: `indexes/${this.#encodedUid}/settings/embedders`,
     });
   }
 
@@ -1257,9 +1303,9 @@ export class Index<T extends RecordAny = RecordAny> {
    * @param embedders - Object that contains the new embedders settings.
    * @returns Promise containing an EnqueuedTask or null
    */
-  updateEmbedders(embedders: Embedders): EnqueuedTaskPromise {
+  updateEmbedders(embedders: EmbeddersPayload): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings/embedders`,
+      path: `indexes/${this.#encodedUid}/settings/embedders`,
       body: embedders,
     });
   }
@@ -1271,7 +1317,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetEmbedders(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/embedders`,
+      path: `indexes/${this.#encodedUid}/settings/embedders`,
     });
   }
 
@@ -1286,7 +1332,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getSearchCutoffMs(): Promise<SearchCutoffMs> {
     return await this.httpRequest.get<SearchCutoffMs>({
-      path: `indexes/${this.uid}/settings/search-cutoff-ms`,
+      path: `indexes/${this.#encodedUid}/settings/search-cutoff-ms`,
     });
   }
 
@@ -1298,7 +1344,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateSearchCutoffMs(searchCutoffMs: SearchCutoffMs): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/search-cutoff-ms`,
+      path: `indexes/${this.#encodedUid}/settings/search-cutoff-ms`,
       body: searchCutoffMs,
     });
   }
@@ -1310,7 +1356,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetSearchCutoffMs(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/search-cutoff-ms`,
+      path: `indexes/${this.#encodedUid}/settings/search-cutoff-ms`,
     });
   }
 
@@ -1325,7 +1371,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getLocalizedAttributes(): Promise<LocalizedAttributes> {
     return await this.httpRequest.get<LocalizedAttributes>({
-      path: `indexes/${this.uid}/settings/localized-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/localized-attributes`,
     });
   }
 
@@ -1339,7 +1385,7 @@ export class Index<T extends RecordAny = RecordAny> {
     localizedAttributes: LocalizedAttributes,
   ): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/localized-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/localized-attributes`,
       body: localizedAttributes,
     });
   }
@@ -1351,7 +1397,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetLocalizedAttributes(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/localized-attributes`,
+      path: `indexes/${this.#encodedUid}/settings/localized-attributes`,
     });
   }
 
@@ -1366,7 +1412,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getForeignKeys(): Promise<ForeignKey[]> {
     return await this.httpRequest.get<ForeignKey[]>({
-      path: `indexes/${this.uid}/settings/foreign-keys`,
+      path: `indexes/${this.#encodedUid}/settings/foreign-keys`,
     });
   }
 
@@ -1378,7 +1424,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateForeignKeys(foreignKeys: ForeignKeys): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/foreign-keys`,
+      path: `indexes/${this.#encodedUid}/settings/foreign-keys`,
       body: foreignKeys,
     });
   }
@@ -1390,7 +1436,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetForeignKeys(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/foreign-keys`,
+      path: `indexes/${this.#encodedUid}/settings/foreign-keys`,
     });
   }
 
@@ -1405,7 +1451,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getFacetSearch(): Promise<boolean> {
     return await this.httpRequest.get<boolean>({
-      path: `indexes/${this.uid}/settings/facet-search`,
+      path: `indexes/${this.#encodedUid}/settings/facet-search`,
     });
   }
 
@@ -1417,7 +1463,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateFacetSearch(facetSearch: boolean): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/facet-search`,
+      path: `indexes/${this.#encodedUid}/settings/facet-search`,
       body: facetSearch,
     });
   }
@@ -1429,7 +1475,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetFacetSearch(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/facet-search`,
+      path: `indexes/${this.#encodedUid}/settings/facet-search`,
     });
   }
 
@@ -1444,7 +1490,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getPrefixSearch(): Promise<PrefixSearch> {
     return await this.httpRequest.get<PrefixSearch>({
-      path: `indexes/${this.uid}/settings/prefix-search`,
+      path: `indexes/${this.#encodedUid}/settings/prefix-search`,
     });
   }
 
@@ -1456,7 +1502,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updatePrefixSearch(prefixSearch: PrefixSearch): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.put({
-      path: `indexes/${this.uid}/settings/prefix-search`,
+      path: `indexes/${this.#encodedUid}/settings/prefix-search`,
       body: prefixSearch,
     });
   }
@@ -1468,7 +1514,49 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   resetPrefixSearch(): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.delete({
-      path: `indexes/${this.uid}/settings/prefix-search`,
+      path: `indexes/${this.#encodedUid}/settings/prefix-search`,
+    });
+  }
+
+  ///
+  /// WORD POSITION SETTINGS
+  ///
+
+  /**
+   * Get the word position settings
+   *
+   * @returns Promise containing object of word position settings
+   * @see {@link https://www.meilisearch.com/docs/reference/api/settings/get-wordposition}
+   */
+  async getWordPosition(): Promise<WordPositionSettings> {
+    return await this.httpRequest.get<WordPositionSettings>({
+      path: `indexes/${this.#encodedUid}/settings/word-position`,
+    });
+  }
+
+  /**
+   * Update the word position settings
+   *
+   * @param wordPosition - Object containing the word position settings
+   * @returns Promise containing an EnqueuedTask
+   * @see {@link https://www.meilisearch.com/docs/reference/api/settings/update-wordposition}
+   */
+  updateWordPosition(wordPosition: WordPositionSettings): EnqueuedTaskPromise {
+    return this.#httpRequestsWithTask.patch({
+      path: `indexes/${this.#encodedUid}/settings/word-position`,
+      body: wordPosition,
+    });
+  }
+
+  /**
+   * Reset the word position settings
+   *
+   * @returns Promise containing an EnqueuedTask
+   * @see {@link https://www.meilisearch.com/docs/reference/api/settings/reset-wordposition}
+   */
+  resetWordPosition(): EnqueuedTaskPromise {
+    return this.#httpRequestsWithTask.delete({
+      path: `indexes/${this.#encodedUid}/settings/word-position`,
     });
   }
 
@@ -1483,7 +1571,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   async getChat(): Promise<ChatSettings> {
     return await this.httpRequest.get<ChatSettings>({
-      path: `indexes/${this.uid}/settings/chat`,
+      path: `indexes/${this.#encodedUid}/settings/chat`,
     });
   }
 
@@ -1495,7 +1583,7 @@ export class Index<T extends RecordAny = RecordAny> {
    */
   updateChat(chatSettings: ChatSettingsPayload): EnqueuedTaskPromise {
     return this.#httpRequestsWithTask.patch({
-      path: `indexes/${this.uid}/settings/chat`,
+      path: `indexes/${this.#encodedUid}/settings/chat`,
       body: chatSettings,
     });
   }
@@ -1518,7 +1606,7 @@ export class Index<T extends RecordAny = RecordAny> {
     extraRequestInit?: ExtraRequestInit,
   ): Promise<FieldsResults> {
     return await this.httpRequest.post<FieldsResults>({
-      path: `indexes/${this.uid}/fields`,
+      path: `indexes/${this.#encodedUid}/fields`,
       body: params || {},
       extraRequestInit,
     });

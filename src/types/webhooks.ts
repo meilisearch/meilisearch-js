@@ -22,6 +22,6 @@ export type WebhookCreatePayload = {
 export type WebhookUpdatePayload = {
   /** The URL Meilisearch should notify whenever it completes a task */
   url?: string;
-  /** An object with HTTP headers and their values */
-  headers?: Record<string, string>;
+  /** An object with HTTP headers and their values, `null` removes a header */
+  headers?: Record<string, string | null>;
 };
