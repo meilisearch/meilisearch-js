@@ -62,7 +62,7 @@
   },
   "devDependencies": {
     "@types/node": "24.12.0",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "17.7.0",
     "oxfmt": "0.82.0",
@@ -74,7 +74,7 @@
     "typescript": "5.9.3",
     "vite": "8.1.7",
     "vitepress": "^1.6.4",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.32.1"
 }
